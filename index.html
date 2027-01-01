@@ -19,7 +19,7 @@
   --void:#0d0a14; --stone:#3b3350; --bone:#f4ede0; --ember:#f08a3c; --gold:#f7d354; --blood:#d9483b;
   color-scheme:dark;
 }
-html,body{margin:0;height:100%;background:var(--void);overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;touch-action:none;background:var(--void);overflow:hidden;overscroll-behavior:none}
 canvas{display:block;position:fixed;left:0;top:0;transform-origin:0 0;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -654,7 +654,8 @@ function mkStairs(open) {
 const STAIRS = { open: mkStairs(true), shut: mkStairs(false) };
 
 /* ---------- game state ---------- */
-let VW = 200, VH = 200, SC = 2, BTN = [];
+let VW = 200, VH = 200, SC = 2, BTN = []; // VW is the part clear of the notch
+let FW = 200, IL = 0, safeW = 200, safeL = 0; // the picture itself fills the whole screen: FW wide, IL is where the clear part begins
 let state = 'title', run = null, P = null, map, rooms, enemies = [], shots = [], picks = [], parts = [], texts = [], chests = [];
 let exit = null, boss = null, seen, mini, mctx, tiles = null;
 let rings = [], ghosts = [], motes = [], freeze = 0, flash = 0, flashC = '', iris = 1, corpses = [], zones = [], bolts = [], arena = null, bossT = 0, cam = { x: 0, y: 0 }, hpLag = 100;
@@ -856,7 +857,7 @@ const heroRect = i => { if (wide()) { const w = Math.min(84, Math.floor((VW - 28
 const swapRect = () => { const r = mapRect(5); return { x: (VW >> 1) - 70, y: Math.min(VH - 17, r.y + r.h + 5), w: 140, h: 15 }; };
 function pickHero(id) { heroSel = id; try { localStorage.setItem('emberdeep-hero', id); } catch (e) {} state = 'map'; uiLock = 0.25; menuI = 0; snd('equip'); }
 function drawHeroes() {
-  ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, VW, VH); text('CHOOSE YOUR HERO', VW >> 1, 8, '#f7b23c', 2, true); text('EACH ONE HAS A DIFFERENT ABILITY', VW >> 1, 23, '#9aa3ad', 1, true);
+  ctx.fillStyle = '#0d0a14'; ctx.fillRect(-IL, 0, FW, VH); text('CHOOSE YOUR HERO', VW >> 1, 8, '#f7b23c', 2, true); text('EACH ONE HAS A DIFFERENT ABILITY', VW >> 1, 23, '#9aa3ad', 1, true);
   HK.forEach((id, i) => {
     const r = heroRect(i), H = HEROES[id], on = id === heroSel, tall = wide(), cx = tall ? r.x + (r.w >> 1) : r.x + 24; panel(r.x, r.y, r.w, r.h, on ? '#2a2239' : '#1a1526', on ? H.c : '#4a3f62');
     look = lookOf('cloth', id); const im = heroFrame('down', on ? 1 : 0, Math.floor(time * (on ? 10 : 4)) & (on ? 7 : 3), (time + i) % 3.1 < 0.12);
@@ -882,7 +883,7 @@ function bagBtn() { // small, out of the way, and it glows when there is somethi
   if (up) { const y = r.y - 1 + (Math.floor(time * 3) % 2); ctx.fillStyle = '#1a1423'; ctx.fillRect(r.x + r.w - 7, y, 8, 8); ctx.fillStyle = '#6cc04f'; ctx.fillRect(r.x + r.w - 4, y + 1, 2, 6); ctx.fillRect(r.x + r.w - 6, y + 3, 6, 2); }
 }
 function drawBag() {
-  const b = bagBox(), h = rowH(), W = wide(); ctx.fillStyle = 'rgba(8,5,16,.8)'; ctx.fillRect(0, 0, VW, VH); panel(b.x, b.y, b.w, b.h, '#17111f', '#8b7ba6');
+  const b = bagBox(), h = rowH(), W = wide(); ctx.fillStyle = 'rgba(8,5,16,.8)'; ctx.fillRect(-IL, 0, FW, VH); panel(b.x, b.y, b.w, b.h, '#17111f', '#8b7ba6');
   ctx.drawImage(ICO.bag, b.x + 5, b.y + 3); text('YOUR BAG', b.x + 22, b.y + 6, '#f7b23c'); ctx.drawImage(S.shard, b.x + 64, b.y + 4); text(run.shards + ' SHARDS', b.x + 72, b.y + 6, '#f7d354');
   const q = shutRect(); panel(q.x, q.y + 1, q.w, q.h - 2, '#463c5e', '#8b7ba6'); text('CLOSE', q.x + (q.w >> 1), q.y + 5, '#f4ede0', 1, true); { const m = pauseRect(); panel(m.x, m.y + 1, m.w, m.h - 2, '#33284a', '#8b7ba6'); text('MENU', m.x + (m.w >> 1), m.y + 5, '#f4ede0', 1, true); }
   ['mw', 'bw', 'ar'].forEach((k, i) => {
@@ -1469,7 +1470,7 @@ function menuKey(k) {
 }
 const drawBack = () => { const r = backRect(); panel(r.x, r.y, r.w, r.h, '#33284a', '#8b7ba6'); ctx.fillStyle = '#f4ede0'; for (let k = 0; k < 3; k++) ctx.fillRect(r.x + 5 + k, r.y + 7 - k, 1, 1 + k * 2); text('BACK', r.x + 14, r.y + 5); };
 function drawMenu() { // the darker pages that sit on top of the start screen or the game
-  ctx.fillStyle = state === 'pause' ? 'rgba(8,5,16,.72)' : 'rgba(8,5,16,.9)'; ctx.fillRect(0, 0, VW, VH); const cx = VW >> 1;
+  ctx.fillStyle = state === 'pause' ? 'rgba(8,5,16,.72)' : 'rgba(8,5,16,.9)'; ctx.fillRect(-IL, 0, FW, VH); const cx = VW >> 1;
   if (state === 'pause') { text('PAUSED', cx, menuRect(0).y - 24, '#f7b23c', 3, true); drawMenuList(); return; }
   drawBack(); text({ settings: 'SETTINGS', help: 'HOW TO PLAY', records: 'RECORDS' }[state], cx, 7, '#f7b23c', 2, true);
   if (state === 'settings') SETS.forEach(([k, t, v], i) => {
@@ -1495,7 +1496,7 @@ const keys = {}, held = { atk: 0, bow: 0, roll: 0, pot: 0, ab: 0 }, joy = { x: 0
 let turned = false;
 let touch = matchMedia('(pointer:coarse)').matches;
 // on an upright phone the whole game is turned a quarter, so touches are turned back
-function vpos(e) { const r = cv.getBoundingClientRect(); if (turned) return [(e.clientY - r.top) / SC, (r.right - e.clientX) / SC]; return [(e.clientX - r.left) / SC, (e.clientY - r.top) / SC]; }
+function vpos(e) { const r = cv.getBoundingClientRect(); if (turned) return [(e.clientY - r.top) / SC - safeL, (r.right - e.clientX) / SC]; return [(e.clientX - r.left) / SC - safeL, (e.clientY - r.top) / SC]; }
 const wide = () => VW >= 316;
 const cardRect = (i, n = 3) => {
   if (wide()) { const g = 8, w = Math.min(n === 2 ? 150 : 126, Math.floor((VW - 16 - g * (n - 1)) / n)); return { x: ((VW - w * n - g * (n - 1)) >> 1) + i * (w + g), y: (VH >> 1) - 32, w, h: 56 }; }
@@ -1566,12 +1567,11 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = 0; for (const k
 function resize() {
   const sw = innerWidth || 480, sh = innerHeight || 320, q = getComputedStyle(document.getElementById('safe')), pad = k => parseFloat(q['padding' + k]) || 0;
   turned = touch && sh > sw; // always play sideways on a phone, even with rotation locked
-  const a = turned ? pad('Top') : pad('Left'), z = turned ? pad('Bottom') : pad('Right'), w = (turned ? sh : sw) - a - z, h = turned ? sw : sh; // stay clear of the notch and the home bar
-  cv.style.left = turned ? '0' : a + 'px'; cv.style.top = turned ? a + 'px' : '0';
-  SC = Math.max(1, Math.round(Math.min(w, h) / 195));
-  if (SC > 2 && w > h) SC = Math.max(2, Math.min(SC, Math.floor(w / 330))); // keep room for side by side menus
-  VW = Math.ceil(w / SC); VH = Math.ceil(h / SC);
-  cv.width = darkCv.width = VW; cv.height = darkCv.height = VH; cv.style.width = VW * SC + 'px'; cv.style.height = VH * SC + 'px';
+  const a = turned ? pad('Top') : pad('Left'), z = turned ? pad('Bottom') : pad('Right'), full = turned ? sh : sw, w = Math.max(200, full - a - z), h = turned ? sw : sh;
+  // one game pixel is always a whole number of real screen pixels, and about 195 of them fit top to bottom on any phone
+  const d = Math.max(1, Math.round(devicePixelRatio || 1)); SC = Math.max(1, Math.round(h / 195 * d) / d); if (w < h) SC = Math.max(1, Math.round(w / 195 * d) / d); else SC = Math.max(1, Math.min(SC, Math.floor(w / 322 * d) / d));
+  FW = Math.ceil(full / SC); safeL = IL = Math.ceil(a / SC); safeW = VW = FW - IL - Math.ceil(z / SC); VH = Math.ceil(h / SC);
+  cv.width = darkCv.width = FW; cv.height = darkCv.height = VH; cv.style.width = FW * SC + 'px'; cv.style.height = VH * SC + 'px';
   cv.style.transform = turned ? `translateX(${sw}px) rotate(90deg)` : '';
   ctx.imageSmoothingEnabled = false;
   BTN = [
@@ -1582,7 +1582,11 @@ function resize() {
     { id: 'ab', x: VW - 72, y: VH - 105, r: 16 }];
   const k = Math.min([0.85, 1, 1.2][OPT.size], Math.max(0.85, (VH - 38) / 121)); for (const b of BTN) { b.x = Math.round(VW - (VW - b.x) * k); b.y = Math.round(VH - (VH - b.y) * k); b.r = Math.round(b.r * k); if (OPT.left) b.x = VW - b.x; }
 }
-addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
+addEventListener('resize', resize);
+// iPhones do not always report a new size when the phone turns or a browser bar slides away, so look again twice a second
+let sizeKey = '', sizeT = 0;
+function checkSize(dt) { sizeT -= dt; if (sizeT > 0) return; sizeT = 0.5; const q = getComputedStyle(document.getElementById('safe')), k = [innerWidth, innerHeight, devicePixelRatio, q.padding].join(); if (k !== sizeKey) { sizeKey = k; resize(); } if (scrollX || scrollY) scrollTo(0, 0); }
+for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false }); // no accidental zooming
 // on its own web address the game can live on the home screen and play offline
 const hosted = /^https?:$/.test(location.protocol) && !window.claude && 'serviceWorker' in navigator, asApp = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 if (hosted) { navigator.serviceWorker.register('sw.js').catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
@@ -1915,7 +1919,7 @@ function thumb(i) { // a small window into an area, painted with its own tiles
   map = keepMap; bioI = keepBio; return thumbs[i] = c;
 }
 function drawMap() {
-  ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = '#0d0a14'; ctx.fillRect(-IL, 0, FW, VH);
   for (let i = 0; i < 40; i++) { ctx.globalAlpha = 0.3 + 0.3 * Math.sin(time * 2 + i); ctx.fillStyle = i % 3 ? '#56496e' : '#f08a3c'; ctx.fillRect(Math.round(h2(i, 5) * VW), Math.round((h2(i, 9) * VH + VH - time * (3 + i % 5)) % VH + VH) % VH, 1, 1); } ctx.globalAlpha = 1;
   const top = wide() ? (VH >> 1) - 72 : 6; text('CHOOSE YOUR PATH', VW >> 1, top, '#f7b23c', 2, true); text(reached() ? 'START AT ANY AREA YOU HAVE REACHED' : 'REACH NEW AREAS TO UNLOCK THEM HERE', VW >> 1, top + 15, '#9aa3ad', 1, true);
   const C = [0, 1, 2, 3, 4, 5].map(mapRect), dot = (x, y, on) => { ctx.fillStyle = on ? '#f7b23c' : '#3b3350'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); };
@@ -1932,7 +1936,7 @@ function drawMap() {
   const r = swapRect(); panel(r.x, r.y, r.w, r.h, '#2a2239', HEROES[heroSel].c); ctx.drawImage(ICO[heroSel], r.x + 4, r.y + 3); text(HEROES[heroSel].name + '  CHANGE HERO', VW / 2 + 5 | 0, r.y + 5, '#f4ede0', 1, true);
 }
 function drawWin() {
-  ctx.fillStyle = 'rgba(8,5,16,.82)'; ctx.fillRect(0, 0, VW, VH); const cx = VW >> 1, y = (VH >> 1) - 52;
+  ctx.fillStyle = 'rgba(8,5,16,.82)'; ctx.fillRect(-IL, 0, FW, VH); const cx = VW >> 1, y = (VH >> 1) - 52;
   for (let i = 0; i < 50; i++) { const u = (time * 0.3 + h2(i, 2)) % 1; ctx.fillStyle = ['#f7d354', '#f08a3c', '#8fe0ea', '#d49aff'][i % 4]; ctx.fillRect(Math.round(h2(i, 7) * VW + Math.sin(time * 2 + i) * 6), Math.round(u * VH), 2, 2); }
   text('YOU WON!', cx, y, '#f7d354', 4, true); text('THE EMBER EATER IS NO MORE', cx, y + 30, '#f4ede0', 1, true);
   text('LEVEL ' + run.lvl + '   ' + run.kills + ' MONSTERS SLAIN   ' + run.shards + ' SHARDS', cx, y + 44, '#8fe0ea', 1, true); text('THE DUNGEON GOES ON, AND ONLY GETS HARDER', cx, y + 58, '#9aa3ad', 1, true);
@@ -1941,20 +1945,20 @@ function drawWin() {
 let titleCv = null;
 function drawTitle() {
   const mx = VW >> 1, cx = wide() ? mx - 72 : mx, top = Math.max(8, (VH >> 1) - 84), lt = Math.round(top - (calm ? 0 : Math.max(0, 1 - time * 1.5) ** 2 * 70)), B = BIOMES[0];
-  if (!titleCv || titleCv.width !== VW || titleCv.height !== VH) { // a crypt hall, painted once
-    titleCv = document.createElement('canvas'); titleCv.width = VW; titleCv.height = VH; const g = titleCv.getContext('2d');
+  if (!titleCv || titleCv.width !== FW || titleCv.height !== VH) { // a crypt hall, painted once
+    titleCv = document.createElement('canvas'); titleCv.width = FW; titleCv.height = VH; const g = titleCv.getContext('2d');
     map = new Uint8Array(MW * MH).fill(1); const fy = 20; for (let y = fy; y < MH; y++) for (let x = 0; x < MW; x++) map[y * MW + x] = 0;
-    bioI = 0; g.fillStyle = B.t; g.fillRect(0, 0, VW, VH);
+    bioI = 0; g.fillStyle = B.t; g.fillRect(0, 0, FW, VH);
     g.translate(-4, top + 72 - fy * TS);
-    for (let x = 0; x < Math.min(MW, VW / TS + 2); x++) { for (let y = fy; y < MH && y < fy + VH / TS; y++) paintFloor(g, x, y, B); for (let y = 1; y < 5; y++) paintFace(g, x, fy - y, B); paintTop(g, x, fy - 5, B); }
+    for (let x = 0; x < Math.min(MW, FW / TS + 2); x++) { for (let y = fy; y < MH && y < fy + VH / TS; y++) paintFloor(g, x, y, B); for (let y = 1; y < 5; y++) paintFace(g, x, fy - y, B); paintTop(g, x, fy - 5, B); }
   }
-  ctx.drawImage(titleCv, 0, 0);
+  ctx.drawImage(titleCv, -IL, 0);
   const tx = [cx - 74, cx + 74], ty = top + 50;
   tx.forEach((x, i) => { ctx.fillStyle = '#1a1423'; ctx.fillRect(x - 2, ty, 4, 8); ctx.fillStyle = '#9a643c'; ctx.fillRect(x - 1, ty, 2, 7); drawFlame(x, ty + 1, i * 4, B.flame); });
-  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, VW, VH); dctx.fillStyle = 'rgba(9,5,20,.9)'; dctx.fillRect(0, 0, VW, VH); dctx.globalCompositeOperation = 'destination-out';
+  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, FW, VH); dctx.fillStyle = 'rgba(9,5,20,.9)'; dctx.fillRect(0, 0, FW, VH); dctx.globalCompositeOperation = 'destination-out';
   const pools = [[tx[0], ty, 62], [tx[1], ty, 62], [cx, top + 78, 78]].map(l => [l[0], l[1], l[2] + Math.round(Math.sin(time * 9 + l[0]))]);
-  for (const [x, y, r] of pools) dctx.drawImage(light(r), x - r, y - r);
-  ctx.drawImage(darkCv, 0, 0);
+  for (const [x, y, r] of pools) dctx.drawImage(light(r), x - r + IL, y - r);
+  ctx.drawImage(darkCv, -IL, 0);
   ctx.globalCompositeOperation = 'lighter'; for (const [x, y, r] of pools) ctx.drawImage(light(r, B.glow, 0.28), x - r, y - r); ctx.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 26; i++) { const u = (time * (0.05 + (i % 5) * 0.015) + h2(i, 3)) % 1; ctx.globalAlpha = Math.sin(u * 3.14); ctx.fillStyle = i % 3 ? '#f08a3c' : '#f7d354'; ctx.fillRect(Math.round(h2(i, 1) * VW + Math.sin(time + i) * 5), Math.round(VH * (1 - u)), 1, 1); }
   ctx.globalAlpha = 1;
@@ -1973,12 +1977,14 @@ function drawTitle() {
   if (!touch && wide()) text('ARROWS AND ENTER', cx, top + 136, '#9aa3ad', 1, true);
 }
 function render() {
+  VW = safeW; IL = safeL; ctx.setTransform(1, 0, 0, 1, IL, 0);
   if (state === 'title') { drawTitle(); drawMenuList(); drawSnd(); if (tipApp) text('INSTALL: TAP SHARE, THEN ADD TO HOME SCREEN', VW >> 1, 1, '#8fe0ea', 1, true); return; }
   if (MENUS.includes(state) && !inGame()) { drawTitle(); drawMenu(); return; }
   if (state === 'hero') { drawHeroes(); drawBack(); drawSnd(); return; }
   if (state === 'map') { drawMap(); drawBack(); drawSnd(); return; }
+  VW = FW; IL = 0; ctx.setTransform(1, 0, 0, 1, 0, 0); // the dungeon reaches every edge
   const B = tiles.B, p = P;
-  ctx.fillStyle = B.t; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = B.t; ctx.fillRect(-IL, 0, FW, VH);
   const ww = MW * TS, wh = MH * TS;
   let cx = clamp(Math.round(cam.x - VW / 2), 0, Math.max(0, ww - VW)), cy = clamp(Math.round(cam.y - VH / 2), 0, Math.max(0, wh - VH));
   if (shake > 0.5 && OPT.shake && !calm) { cx += ri(-1, 1) * Math.ceil(shake / 4); cy += ri(-1, 1) * Math.ceil(shake / 4); }
@@ -2129,7 +2135,7 @@ function render() {
   if (exit.open) lights.push([exit.x, exit.y, 34 + Math.round(Math.sin(time * 3)) * 2, '255,220,120', 0.35]);
   const shown = lights.filter(l => l[0] - cx > -l[2] && l[1] - cy > -l[2] && l[0] - cx < VW + l[2] && l[1] - cy < VH + l[2]);
   const lit = (c, l, r) => c(Math.round(l[0] - cx) - Math.round(r), Math.round(l[1] - cy) - Math.round(r));
-  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, VW, VH); dctx.fillStyle = 'rgba(' + B.dark + ',.76)'; dctx.fillRect(0, 0, VW, VH);
+  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, FW, VH); dctx.fillStyle = 'rgba(' + B.dark + ',.76)'; dctx.fillRect(0, 0, FW, VH);
   dctx.globalCompositeOperation = 'destination-out';
   for (const l of shown) lit((x, y) => dctx.drawImage(light(l[2]), x, y), l, l[2]);
   ctx.drawImage(darkCv, 0, 0);
@@ -2146,7 +2152,7 @@ function render() {
     ctx.globalAlpha = bioI === 0 ? 0.35 : bioI === 3 ? 0.8 : bioI === 4 ? 0.5 : Math.max(0, Math.sin(time * (1 + m.v) + m.s)) * 0.9; ctx.fillStyle = B.mote; ctx.fillRect(Math.round(x), Math.round(y), bioI === 4 ? 3 : 1, 1);
   }
   ctx.globalAlpha = 1;
-  if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = flashC; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
+  if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = flashC; ctx.fillRect(-IL, 0, FW, VH); ctx.globalAlpha = 1; }
   if (run.hp < run.maxhp * 0.3 && state === 'play') { // danger: red edges
     ctx.fillStyle = 'rgba(217,50,40,' + (0.14 + 0.07 * Math.sin(time * 5)) + ')';
     for (let i = 1; i < 4; i++) { const n = i * 4; ctx.fillRect(0, 0, VW, n); ctx.fillRect(0, VH - n, VW, n); ctx.fillRect(0, n, n, VH - 2 * n); ctx.fillRect(VW - n, n, n, VH - 2 * n); }
@@ -2157,6 +2163,7 @@ function render() {
     const r = Math.round(iris * iris * Math.hypot(VW, VH)), X = Math.round(p.x - cx), Y = Math.round(p.y - cy); ctx.fillStyle = '#0d0a14';
     for (let y = 0; y < VH; y++) { const d = Math.abs(y - Y), w = d < r ? Math.round(Math.sqrt(r * r - d * d)) : 0; if (!w) ctx.fillRect(0, y, VW, 1); else { ctx.fillRect(0, y, X - w, 1); ctx.fillRect(X + w, y, VW, 1); } }
   }
+  VW = safeW; IL = safeL; ctx.setTransform(1, 0, 0, 1, IL, 0); // buttons and words stay clear of the notch
   drawHud();
   if (state === 'levelup') drawLevelUp();
   if (state === 'weapon') drawOffer();
@@ -2270,7 +2277,7 @@ function drawHud() {
 }
 const slide = i => calm ? 0 : Math.round(Math.max(0, uiLock - 0.15) ** 2 * VH * 2 * (i + 1));
 function drawLevelUp() {
-  ctx.fillStyle = 'rgba(8,5,16,.72)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(8,5,16,.72)'; ctx.fillRect(-IL, 0, FW, VH);
   text('LEVEL ' + run.lvl + '!', VW >> 1, (VH >> 1) - 72, '#f7d354', 2, true);
   text(run.gifts ? 'CHOOSE A BOON   ' + run.gifts + ' MORE TO PICK' : 'CHOOSE A BOON', VW >> 1, (VH >> 1) - 56, '#f4ede0', 1, true);
   for (let i = 0; i < 3; i++) {
@@ -2283,7 +2290,7 @@ function drawLevelUp() {
   }
 }
 function drawOffer() {
-  ctx.fillStyle = 'rgba(8,5,16,.72)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(8,5,16,.72)'; ctx.fillRect(-IL, 0, FW, VH);
   text(gear(offer.id).kind === 'armor' ? 'ARMOR FOUND' : 'WEAPON FOUND', VW >> 1, (VH >> 1) - 72, '#f7d354', 2, true);
   text('TAKE IT OR KEEP YOURS?', VW >> 1, (VH >> 1) - 56, '#f4ede0', 1, true);
   offer.u = rank(run[slot(offer.id)]);
@@ -2300,7 +2307,7 @@ function drawOffer() {
   text('KEEPING YOURS GIVES 5 SHARDS' + (offer.u ? '. YOUR UPGRADES CARRY OVER' : ''), VW >> 1, (VH >> 1) + 32, '#9aa3ad', 1, true);
 }
 function drawDead() {
-  ctx.fillStyle = 'rgba(8,5,16,' + Math.min(0.78, (P.dt - 0.9) * 2) + ')'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(8,5,16,' + Math.min(0.78, (P.dt - 0.9) * 2) + ')'; ctx.fillRect(-IL, 0, FW, VH);
   const y = (VH >> 1) - 44, cx = VW >> 1;
   text('YOU FELL', cx, y, '#d9483b', 3, true);
   text('FLOOR ' + run.floor + '   LEVEL ' + run.lvl, cx, y + 26, '#f4ede0', 1, true);
@@ -2315,7 +2322,7 @@ let last = 0;
 function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   if (freeze > 0) freeze -= dt; else { update(dt); for (const k in held) if (held[k] === 2) held[k] = 0; }
-  render(); music(dt);
+  checkSize(dt); render(); music(dt);
   requestAnimationFrame(loop);
 }
 function start(d) {
