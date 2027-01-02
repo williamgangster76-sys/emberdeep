@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Emberdeep</title>
-<meta name="claude:search" content="Emberdeep: an original pixel-art dungeon crawler you play sideways on a phone, left thumb to move and right thumb to fight, or with a keyboard. 18 floors in six areas, five heroes and six bosses you can briefly become. Build a campfire village between runs, hatch and grow pets, unlock outfits and fill a monster book. Plus a daily dungeon with a strange rule, cursed weapons, mixing elements, secret rooms, pitch-black floors, a collector who hunts you and a minecart escape.">
+<meta name="claude:search" content="Emberdeep: an original pixel-art dungeon crawler you play sideways on a phone, left thumb to move and right thumb to fight, or with a keyboard. 18 floors in six areas, five heroes and six bosses you can briefly become. Build a campfire village between runs, hatch and grow pets, unlock outfits and fill a monster book. Plus a daily dungeon with a strange rule, cursed weapons, mixing elements, secret rooms, pitch-black floors, a collector who hunts you and a minecart escape. Shards you find buy gear, outfits and a pet dragon in the camp store.">
 <style>
 :root{
   /* one visual world: a dark dungeon lit by the hero's lantern; the whole page is the game canvas */
@@ -125,7 +125,9 @@ const LOOKS = {
   frostg:  { b: '#4f8fc0', B: '#2f5b86', h: '#a8e4f2', y: '#f4ede0', o: '#a8e4f2', n: '#2f5b86', m: '#d6f6fc', parts: 'plate horns' },
   shadow:  { b: '#3b2f55', B: '#231b36', h: '#5d4b85', y: '#a468d8', o: '#5b2f8a', n: '#1a1423', m: '#a468d8', parts: 'hood' },
   sun:     { b: '#e0b040', B: '#9c6f24', h: '#fff0a8', y: '#f4ede0', o: '#d5dae0', n: '#9c6f24', m: '#fff0a8', parts: 'plate halo' },
-  hunter:  { b: '#5f7a35', B: '#3c4f24', h: '#8aa850', y: '#b3402e', o: '#7a2420', n: '#6b4226', m: '#9a643c', parts: 'quiver' } };
+  hunter:  { b: '#5f7a35', B: '#3c4f24', h: '#8aa850', y: '#b3402e', o: '#7a2420', n: '#6b4226', m: '#9a643c', parts: 'quiver' },
+  drakem:  { b: '#b3302e', B: '#6a1820', h: '#f0704a', y: '#f7d354', o: '#f7b23c', n: '#3a1418', m: '#f7d354', parts: 'plate horns spikes' },
+  cloud:   { b: '#c8dcf0', B: '#8aa4c4', h: '#ffffff', y: '#8fc8ea', o: '#ffffff', n: '#6a84a8', m: '#8fc8ea', parts: 'hood' } };
 for (const id in LOOKS) { const L = LOOKS[id], P2 = { b: L.b, B: L.B, h: L.h, y: L.y, n: L.n }; S[id] = mk(['.kkk.kkk.', 'khbbkbbBk', 'khbbbbbBk', 'kkbyyybkk', '.kbbybBk.', '.khbbbBk.', '.knnnnnk.', '.kbbbbBk.', '.kBBBBBk.', '..kkkkk..'], P2); }
 let look = 'cloth';
 
@@ -704,7 +706,12 @@ const WEAPONS = {
   sling:    { name: 'BOMB SLING',   kind: 'bow', dmg: 1.5,  cd: 2.1, n: 1, sp: 150, boom: 25, c: '#f08a3c', d: 'EXPLODES ON IMPACT' },
   disc:     { name: 'MOON DISC',    kind: 'bow', dmg: 0.95, cd: 1.7, n: 1, sp: 190, pierce: true, ret: true, c: '#8fe0ea', d: 'FLIES BACK, USES NO ARROWS' },
   venom:    { name: 'VENOM BOW',    kind: 'bow', dmg: 0.75, cd: 1,   n: 1, sp: 230, poison: 4, c: '#9be04a', d: 'POISONS OVER TIME' },
-  star:     { name: 'STAR STAFF',   kind: 'bow', dmg: 0.62, cd: 1.3, n: 2, sp: 140, home: true, c: '#f7d354', d: 'STARS CHASE MONSTERS' } };
+  star:     { name: 'STAR STAFF',   kind: 'bow', dmg: 0.62, cd: 1.3, n: 2, sp: 140, home: true, c: '#f7d354', d: 'STARS CHASE MONSTERS' },
+  // only from the store
+  buzz:     { name: 'BUZZ BLADE',   kind: 'melee', dmg: 0.45, cd: 0.32, range: 23, arc: 1,    kb: 25,  c: '#d5dae0', shop: true, d: 'NEVER STOPS CUTTING' },
+  rock:     { name: 'ROCK AXE',     kind: 'melee', dmg: 1.05, cd: 0.95, range: 25, arc: 1.3,  kb: 120, c: '#f0587a', wave: true, shop: true, d: 'SHOOTS LOUD MUSIC' },
+  candy:    { name: 'CANDY HAMMER', kind: 'melee', dmg: 1.7,  cd: 1.5,  range: 26, arc: 1.7,  kb: 230, c: '#f0a0c0', heal: 2, shop: true, d: 'EACH HIT HEALS 2 HP' },
+  rocket:   { name: 'FIREWORK GUN', kind: 'bow', dmg: 1.15, cd: 1.5, n: 1, sp: 190, boom: 30, home: true, shop: true, c: '#f0587a', d: 'CHASES, THEN EXPLODES' } };
 // def is the share of damage blocked; better versions block more
 const ARMORS = {
   cloth:   { name: 'TRAVEL CLOAK',   def: 0,    d: 'LIGHT AND SIMPLE' },
@@ -715,7 +722,9 @@ const ARMORS = {
   frostg:  { name: 'FROST GUARD',    def: 0.18, chill: true, d: 'GETTING HIT SLOWS ALL NEAR' },
   shadow:  { name: 'SHADOW GARB',    def: 0.08, roll: 0.55, crit: 0.1, d: 'FASTER ROLLS, MORE CRITS' },
   sun:     { name: 'SUNFORGED PLATE', def: 0.2, regen: 0.6, d: 'SLOWLY HEALS YOU' },
-  hunter:  { name: 'HUNTER VEST',    def: 0.1,  bow: 1.25, save: 0.35, d: 'STRONGER SHOTS, SAVES ARROWS' } };
+  hunter:  { name: 'HUNTER VEST',    def: 0.1,  bow: 1.25, save: 0.35, d: 'STRONGER SHOTS, SAVES ARROWS' },
+  drakem:  { name: 'DRAGON MAIL',    def: 0.28, fire: true, thorns: 10, shop: true, d: 'BURNS WHEN YOU ROLL' },
+  cloud:   { name: 'CLOUD CLOAK',    def: 0.12, spd: 1.22, roll: 0.6, shop: true, d: 'FAST FEET AND ROLLS' } };
 for (const id in ARMORS) ARMORS[id].kind = 'armor';
 const gear = id => WEAPONS[id] || ARMORS[id], suit = () => ARMORS[run.ar.id];
 const guard = a => Math.min(0.7, ARMORS[a.id].def * (1 + 0.1 * a.t) + 0.03 * (a.u || 0));
@@ -724,7 +733,7 @@ const wname = w => gear(w.id).name + (w.t ? ' +' + w.t : '');
 const slot = id => ({ melee: 'mw', bow: 'bw', armor: 'ar' })[gear(id).kind];
 // a weapon the hero is not already holding; deeper floors give stronger ones
 function rollGear(kind) {
-  const ids = Object.keys(kind === 'armor' ? ARMORS : WEAPONS).filter(id => !['sword', 'bow', 'cloth', run.mw.id, run.bw.id, run.ar.id].includes(id) && !gear(id).curse);
+  const ids = Object.keys(kind === 'armor' ? ARMORS : WEAPONS).filter(id => !['sword', 'bow', 'cloth', run.mw.id, run.bw.id, run.ar.id].includes(id) && !gear(id).curse && (!gear(id).shop || meta.own.includes(id)));
   return { id: ids[ri(0, ids.length - 1)], t: run.floor - 1 + ri(0, 1) };
 }
 function dropGear(x, y, kind) { picks.push({ type: 'weapon', w: rollGear(kind), x, y, vx: 0, vy: 0, t: 0, z: 2, vz: 120 }); }
@@ -1118,11 +1127,11 @@ function newRun(area = 0, day = null) {
   if (area) { const ids = Object.keys(PALS); for (let i = 0; i < Math.min(area, 3); i++) run.pals.push(ids.splice(ri(0, ids.length - 1), 1)[0]); run.mw.u = run.bw.u = run.ar.u = Math.min(3, area); }
   startFloor();
   if (area) { // starting deep: gear and boons to match
-    const U = Math.min(3, area), pick = (o, k) => { const ids = Object.keys(o).filter(id => !['sword', 'bow', 'cloth'].includes(id) && !o[id].curse && (!k || o[id].kind === k)); return { id: ids[ri(0, ids.length - 1)], t: area * 3 - 1, u: U }; };
+    const U = Math.min(3, area), pick = (o, k) => { const ids = Object.keys(o).filter(id => !['sword', 'bow', 'cloth'].includes(id) && !o[id].curse && (!o[id].shop || meta.own.includes(id)) && (!k || o[id].kind === k)); return { id: ids[ri(0, ids.length - 1)], t: area * 3 - 1, u: U }; };
     run.mw = pick(WEAPONS, 'melee'); run.bw = pick(WEAPONS, 'bow'); run.ar = pick(ARMORS); run.arrows = 30; run.maxhp += area * 10; run.hp = run.maxhp; hpLag = run.hp; gainXp(0);
   }
   if (run.rule === 'curse') run.mw = { ...cursedGear(), t: run.floor - 1, u: run.mw.u || 0 }; if (run.rule === 'curse' && gear(run.mw.id).kind === 'bow') run.mw.id = 'blood';
-  life.runs++; saveRun();
+  if (!day) usePack(run); life.runs++; saveRun();
 }
 function buildFloor() {
   const f = run.floor, bossF = f % 3 === 0;
@@ -1388,6 +1397,7 @@ function hurt(d, by) {
   run.hp -= d; run.st.taken += d; P.inv = 0.7; P.hurtT = 0.22; shake = 6; screenFlash('#d9483b', 0.35); stop(0.05); sparks(P.x, P.y, 0, 8, '#d9483b', 110, 3.15);
   texts.push({ x: P.x, y: P.y - 16, s: '-' + d, c: '#d9483b', t: 0.7 });
   snd('hurt');
+  if (run.hp <= 0 && run.feather) { run.feather = 0; run.hp = 0; heal(Math.round(run.maxhp * 0.5)); P.inv = 2.5; ring(P.x, P.y, 80, '#f08a3c', 0.8); sparks(P.x, P.y, -1.57, 60, '#f7b23c', 200, 3.15); screenFlash('#f7b23c', 0.6); texts.push({ x: P.x, y: P.y - 24, s: 'THE PHOENIX SAVED YOU', c: '#f7b23c', t: 1.8, big: true }); as('armor', () => aoe(P.x, P.y, 80, adm() * 1.5, { c: '#f08a3c', kb: 260, burn: 3 })); snd('bless'); return; }
   if (run.hp <= 0 && rank(run.ar) >= 5 && P.wind !== run.floor) { // second wind, once a floor
     P.wind = run.floor; run.hp = 0; heal(Math.round(run.maxhp * 0.4)); P.inv = 2; ring(P.x, P.y, 70, '#f7d354', 0.7); sparks(P.x, P.y, -1.57, 50, '#f7d354', 190, 3.15); screenFlash('#f7d354', 0.5); texts.push({ x: P.x, y: P.y - 22, s: 'SECOND WIND', c: '#f7d354', t: 1.5, big: true }); as('armor', () => aoe(P.x, P.y, 70, adm() * 1.5, { c: '#f7d354', kb: 260 })); snd('bless'); return;
   }
@@ -1496,7 +1506,7 @@ function drawMenu() { // the darker pages that sit on top of the start screen or
   else if (state === 'help') {
     const A = touch ? [['stick', 'THUMB STICK', 'WALK AROUND'], [S.sword, 'BIG BUTTON', 'HIT WITH YOUR WEAPON'], [S.bow, 'BOW', 'SHOOT, USES ARROWS'], [S.icRoll, 'ARROWS', 'ROLL PAST DANGER'], [S.icPot, 'POTION', 'HEALS, THEN REFILLS'], [ICO[heroSel], 'ABILITY', 'YOUR HERO\'S BIG MOVE'.replace("'", '')], [ICO.bag, 'BAG', 'UPGRADES, STATS, MENU']]
       : [['stick', 'WASD OR ARROWS', 'WALK AROUND'], [S.sword, 'J OR SPACE', 'HIT WITH YOUR WEAPON'], [S.bow, 'K', 'SHOOT, USES ARROWS'], [S.icRoll, 'L OR SHIFT', 'ROLL PAST DANGER'], [S.icPot, 'Q', 'POTION, THEN REFILLS'], [ICO[heroSel], 'E', 'YOUR HEROS BIG MOVE'], [ICO.bag, 'I BAG, ESC PAUSE', 'UPGRADES AND STATS']];
-    const T = [['FIND THE STAIRS', 'TO REACH THE NEXT FLOOR'], ['EVERY THIRD FLOOR', 'HAS A BOSS GUARDING THEM'], ['RED CIRCLES', 'MEAN MOVE, FAST!'], ['SHARDS ARE MONEY', 'SPEND THEM IN YOUR BAG'], ['FREE CAGED FRIENDS', 'AND THEY FIGHT FOR YOU'], ['FIRE MELTS ICE INTO STEAM', 'MONSTERS CANNOT SEE YOU IN IT'], ['CRACKED WALLS', 'HIT THEM TO FIND SECRET ROOMS'], ['LIGHTNING LOVES WATER', 'IT JUMPS BETWEEN WET MONSTERS']];
+    const T = [['FIND THE STAIRS', 'TO REACH THE NEXT FLOOR'], ['EVERY THIRD FLOOR', 'HAS A BOSS GUARDING THEM'], ['RED CIRCLES', 'MEAN MOVE, FAST!'], ['SHARDS ARE MONEY', 'SPEND THEM IN YOUR BAG'], ['FREE CAGED FRIENDS', 'AND THEY FIGHT FOR YOU'], ['FIRE MELTS ICE INTO STEAM', 'MONSTERS CANNOT SEE YOU IN IT'], ['CRACKED WALLS', 'HIT THEM TO FIND SECRET ROOMS'], ['THE WAGON IN CAMP', 'SELLS THINGS FOR SHARDS']];
     const W = wide(), h = W ? Math.min(24, Math.floor((VH - 29) / 7)) : 19, x = W ? cx - 156 : 8;
     A.forEach(([ic, a, d], i) => { const y = 28 + i * h; ctx.fillStyle = '#2a2239'; ctx.fillRect(x, y, 18, h - 2); if (ic === 'stick') { disc(x + 9, y + (h >> 1) - 1, 6, '#56496e'); disc(x + 9 + Math.round(Math.cos(time * 3) * 2), y + (h >> 1) - 1 + Math.round(Math.sin(time * 3) * 2), 3, '#c9bcdc'); } else ctx.drawImage(ic, x + 9 - (ic.width >> 1), y + ((h - 2 - ic.height) >> 1)); text(a, x + 23, y + (h >> 1) - 8, '#f7d354'); text(d, x + 23, y + (h >> 1), '#d5dae0'); });
     T.forEach(([a, d], i) => { const y = W ? 28 + i * Math.floor(h * 7 / 8) : 34 + 7 * h + i * 18, X = W ? cx + 20 : 8; if (y > VH - 14) return; ctx.fillStyle = '#f08a3c'; ctx.fillRect(X, y + 3, 2, 12); text(a, X + 7, y + 2, '#8fe0ea'); text(d, X + 7, y + 10, '#d5dae0'); });
@@ -1507,7 +1517,7 @@ function drawMenu() { // the darker pages that sit on top of the start screen or
 }
 
 /* ---------- what lasts between runs: the camp, pets, outfits and the monster book ---------- */
-const newMeta = () => ({ sh: 0, pals: [], up: { hearth: 0, forge: 0, garden: 0, post: 0, lamps: 0 }, eggs: [], pet: {}, act: '', fits: [], fit: {}, book: {}, claim: [], coll: { met: 0, beat: 0, loot: 0, last: '' }, daily: { day: '', score: 0, done: false, clear: false, streak: 0, last: '', best: 0 } });
+const newMeta = () => ({ sh: 0, pals: [], up: { hearth: 0, forge: 0, garden: 0, post: 0, lamps: 0 }, eggs: [], pet: {}, act: '', fits: [], fit: {}, book: {}, claim: [], coll: { met: 0, beat: 0, loot: 0, last: '' }, daily: { day: '', score: 0, done: false, clear: false, streak: 0, last: '', best: 0 }, bag: {}, own: [], start: { mw: '', bw: '', ar: '' }, deco: [], hide: [] });
 let meta = newMeta(), toasts = [], haul = 0;
 const saveMeta = () => store('camp', meta), toast = (s, c = '#f7d354') => { toasts.push({ s, c, t: 3 }); if (toasts.length > 3) toasts.shift(); };
 function loadMeta(m) { const n = newMeta(); if (m && typeof m === 'object') for (const k in n) if (m[k] !== undefined && m[k] !== null && Array.isArray(m[k]) === Array.isArray(n[k]) && typeof m[k] === typeof n[k]) n[k] = Array.isArray(n[k]) || typeof n[k] !== 'object' ? m[k] : { ...n[k], ...m[k] }; n.sh = Math.max(0, Math.round(+n.sh) || 0); meta = n; }
@@ -1522,15 +1532,23 @@ const FITS = {
   frost: { n: 'DEEP FROST', how: 'REACH FLOOR 10', part: 'horns', c: { b: '#8fc8ea', B: '#4f86b8', h: '#ffffff', y: '#3f6fa0', o: '#2c4a70', n: '#d5dae0', m: '#f4ffff' } },
   star: { n: 'STARWALKER', how: 'PLAY THE DAILY 3 DAYS IN A ROW', part: 'flame', c: { b: '#3a2a78', B: '#1f1648', h: '#8a6ae0', y: '#f7f08a', o: '#f7d354', n: '#d49aff', m: '#f7f08a' } },
   lost: { n: 'THE COLLECTED', how: 'DEFEAT THE COLLECTOR', part: 'hood', c: { b: '#4a4450', B: '#26222c', h: '#8a8494', y: '#e8dcc0', o: '#a89a78', n: '#7a2420', m: '#e8dcc0' } },
-  royal: { n: 'CROWN OF ASH', how: 'BEAT THE EMBER EATER', part: 'plume', c: { b: '#8a2448', B: '#521230', h: '#e0587a', y: '#f7d354', o: '#f4ede0', n: '#f7d354', m: '#f7d354' } } };
+  royal: { n: 'CROWN OF ASH', how: 'BEAT THE EMBER EATER', part: 'plume', c: { b: '#8a2448', B: '#521230', h: '#e0587a', y: '#f7d354', o: '#f4ede0', n: '#f7d354', m: '#f7d354' } },
+  s_bee: { n: 'BUSY BEE', shop: true, part: 'antlers', c: { b: '#f0c030', B: '#3a2a1a', h: '#ffe88a', y: '#1a1423', o: '#d8eef8', n: '#1a1423', m: '#1a1423' } },
+  s_candy: { n: 'CANDY SWIRL', shop: true, part: 'hat', c: { b: '#f080b0', B: '#b84a80', h: '#ffd0e4', y: '#ffffff', o: '#8fe0ea', n: '#ffffff', m: '#8fe0ea' } },
+  s_ghost: { n: 'MIDNIGHT GHOST', shop: true, part: 'hood', c: { b: '#d8dcf0', B: '#8a90b8', h: '#ffffff', y: '#8a90b8', o: '#a8b0e0', n: '#5a6090', m: '#8fe0ea' } },
+  s_ninja: { n: 'LAVA NINJA', shop: true, part: 'mask flame', c: { b: '#2a1c22', B: '#140c12', h: '#5a2a28', y: '#f0602a', o: '#f7b23c', n: '#f0602a', m: '#f0602a' } },
+  s_robo: { n: 'CLOCKWORK', shop: true, part: 'plate visor spark', c: { b: '#b07840', B: '#6a4020', h: '#e8b870', y: '#8fe0ea', o: '#6a7480', n: '#4a5460', m: '#8fe0ea' } },
+  s_king: { n: 'THE MONARCH', shop: true, part: 'plate plume halo', c: { b: '#4a3aa8', B: '#2a1f6a', h: '#8a7ae8', y: '#f7d354', o: '#c9432f', n: '#f4ede0', m: '#f7d354' } } };
+const fitRows = () => ['', ...Object.keys(FITS).filter(f => !FITS[f].shop || meta.fits.includes(f))];
 function unlock(id) { if (meta.fits.includes(id)) return; meta.fits.push(id); saveMeta(); toast('NEW OUTFIT: ' + FITS[id].n, '#f7d354'); snd('level'); }
 function checkFits() { if (meta.pals.length >= 4) unlock('moss'); if (best >= 10) unlock('frost'); if (life.wins > 0) unlock('royal'); if (meta.daily.streak >= 3) unlock('star'); }
 
 /* ---------- pets: hatch from eggs, fight beside you and change twice as they grow ---------- */
 const PETS = {
-  slime: { n: ['EMBLING', 'EMBERGEL', 'MAGMA KING'], d: 'BOUNCES ON MONSTERS', c: '#f08a3c' },
-  bat: { n: ['FLIT', 'DUSKWING', 'NIGHT LORD'], d: 'FAST BITES THAT HEAL YOU', c: '#5fd0c8' },
-  fox: { n: ['KIT', 'CINDERTAIL', 'NINE EMBERS'], d: 'SPITS FIRE FROM AFAR', c: '#f7b23c' } }, PK = Object.keys(PETS);
+  slime: { n: ['EMBLING', 'EMBERGEL', 'MAGMA KING'], d: 'BOUNCES ON FOES', c: '#f08a3c' },
+  bat: { n: ['FLIT', 'DUSKWING', 'NIGHT LORD'], d: 'BITES HEAL YOU', c: '#5fd0c8' },
+  fox: { n: ['KIT', 'CINDERTAIL', 'NINE EMBERS'], d: 'SPITS FIRE', c: '#f7b23c' },
+  drake: { n: ['SPARKLING', 'EMBERDRAKE', 'SKY TYRANT'], d: 'BREATHES FLAMES', c: '#e0587a', shop: true } }, PK = Object.keys(PETS), PF = PK.filter(k => !PETS[k].shop);
 const petLvl = xp => Math.min(20, Math.floor(Math.sqrt((xp || 0) / 9)) + 1), petXp = l => (l - 1) * (l - 1) * 9, petForm = l => l >= 12 ? 2 : l >= 5 ? 1 : 0;
 let pet = null;
 function petFrame(id, f, k) {
@@ -1542,6 +1560,11 @@ function petFrame(id, f, k) {
     } else if (id === 'bat') {
       const r = [2, 3, 4][f], up = s ? -3 : 1, W = [3, 5, 8][f]; for (const d of [-1, 1]) for (let i = 0; i < W; i++) px(i % 3 === 2 ? '#1f6466' : '#2f9c95', d > 0 ? r + i : -r - 1 - i, -9 + Math.round(up * i / W) - (f > 1 ? 1 : 0), 1, Math.max(2, 5 + f - (i >> 1)));
       px('#3fb8ae', -r, -11 - f, r * 2, 6 + f); px('#8fe0d8', -r + 1, -10 - f, 2, 2); px('#2f9c95', -r, -13 - f, 1, 2); px('#2f9c95', r - 1, -13 - f, 1, 2); px('#f7d354', 0, -9 - f, 1, 1); px('#f7d354', r - 1, -9 - f, 1, 1); px('w', 0, -6, 1, 1 + (f > 1 ? 1 : 0)); if (f > 1) { px('#d49aff', -1, -15, 2, 2); px('#f4ede0', -3, -7, 1, 2); }
+    } else if (id === 'drake') {
+      const b = [0, 2, 4][f], W = [4, 7, 11][f], u = s ? -4 : 2; for (let i = 0; i < W; i++) px(i % 3 === 2 ? '#8a2438' : '#f0a05a', -2 - i, -8 - b + Math.round(u * i / W) - (s ? i >> 1 : 0), 1, Math.max(2, 6 + f - (i >> 1)));
+      for (let i = 0; i < 4 + b; i++) px(i % 2 ? '#a82a48' : '#c93a5a', -4 - (b >> 1) - i, -4 - (i >> 1), 2, 2); px('#f7d354', -8 - b - (b >> 1), -7 - (b >> 1), 2, 2);
+      px('#c93a5a', -4 - (b >> 1), -7 - b, 8 + b, 6 + b); px('#f7c98a', -1, -4 - (b >> 1), 4 + (b >> 1), 3 + (b >> 1)); px('#e0587a', -3 - (b >> 1), -7 - b, 6 + (b >> 1), 1); px('#8a2438', -3, -1, 2, 1); px('#8a2438', 2, -1, 2, 1);
+      const X = 2 + (b >> 1), Y = -13 - b - f; px('#c93a5a', X, Y, 6, 6 + f); px('#e0587a', X, Y, 5, 1); px('#c93a5a', X + 5, Y + 2, 3 + f, 3); px('k', X + 4, Y + 2, 1, 1 + (f ? 1 : 0)); px('#f4ede0', X + 6, Y + 5, 1, 1); px('#f7d354', X, Y - 2, 1, 2); px('#f7d354', X + 3, Y - 2, 1, 2); if (f > 1) { px('#f7d354', X - 1, Y - 4, 1, 3); px('#f7d354', X + 4, Y - 4, 1, 3); for (let i = 0; i < 4; i++) px('#f7d354', -5 + i * 3, -9 - b, 1, 2); }
     } else {
       const b = [0, 1, 3][f], t = [1, 2, 4][f]; for (let i = 0; i < t; i++) { const y = -8 - b - i * 2 + ((i + s) & 1); px('#f0602a', -6 - b - (i & 1), y, 4, 3); px('#f7d354', -6 - b, y, 2, 2); }
       px('#d8702c', -4 - b, -6 - b, 8 + b, 4 + b); px('#f4ede0', -1, -3, 3, 1); px('#8a3a1c', -3 - b + s, -2, 1, 2); px('#8a3a1c', -1 - s, -2, 1, 2); px('#8a3a1c', 2 + s, -2, 1, 2);
@@ -1556,16 +1579,17 @@ function petGrow(n) {
   if (changed) { toast('YOUR PET IS NOW ' + nm, PETS[pet.pet].c); sparks(pet.x, pet.y, -1.57, 40, '#f7d354', 160, 3.15); snd('friend'); } else snd('life'); saveMeta();
 }
 function petTick(dt) {
-  const q = pet, p = P; if (!q) return; q.t += dt; q.cd -= dt; const f = petForm(q.l), pw = adm() * (0.2 + 0.035 * q.l); let tx = p.x + p.face * 12, ty = p.y + 9, v = 5; q.lift = q.pet === 'bat' ? 6 + Math.sin(q.t * 6) * 2 : 0;
-  if (q.pet === 'fox') { if (q.cd <= 0) { const e = close(q, 120).find(e => e.awake); if (e) { q.cd = 1.5 - f * 0.3; const a = Math.atan2(e.y - q.y, e.x - q.x); q.face = e.x > q.x ? 1 : -1; for (let i = 0; i <= (f > 1 ? 2 : 0); i++) shots.push({ x: q.x, y: q.y - 6, vx: Math.cos(a + (i ? (i - 1.5) * 0.5 : 0)) * 180, vy: Math.sin(a + (i ? (i - 1.5) * 0.5 : 0)) * 180, dmg: pw * (i ? 0.5 : 1), pl: true, t: 1, age: 0, fire: false, src: 'pal', w: { c: '#f7b23c', flame: true, burn: f ? 2 : 0 }, hits: [] }); snd('fire', q.x, q.y); } } }
+  const q = pet, p = P; if (!q) return; q.t += dt; q.cd -= dt; const f = petForm(q.l), pw = adm() * (0.2 + 0.035 * q.l); let tx = p.x + p.face * 12, ty = p.y + 9, v = 5; q.lift = q.pet === 'bat' || q.pet === 'drake' ? 6 + Math.sin(q.t * 6) * 2 : 0;
+  if (q.pet === 'drake') { const e = q.cd < 0.5 && close(p, 110).find(e => e.awake); if (e) { const a = Math.atan2(e.y - q.y, e.x - q.x); tx = e.x - Math.cos(a) * 34; ty = e.y - Math.sin(a) * 34; v = 6; q.face = e.x > q.x ? 1 : -1; if (q.cd <= 0 && Math.hypot(e.x - q.x, e.y - q.y) < 62) { q.cd = 1.7 - f * 0.25; for (let i = 0; i < 4 + f * 2; i++) later(i * 0.05, () => { const b = a + (Math.random() - 0.5) * 0.5; shots.push({ x: q.x + q.face * 6, y: q.y - 10, vx: Math.cos(b) * 170, vy: Math.sin(b) * 170, dmg: pw * 0.45, pl: true, t: 0.42, age: 0, fire: false, src: 'pal', w: { c: '#f08a3c', flame: true, pierce: true, burn: 2 }, hits: [] }); }); snd('fire', q.x, q.y); } } }
+  else if (q.pet === 'fox') { if (q.cd <= 0) { const e = close(q, 120).find(e => e.awake); if (e) { q.cd = 1.5 - f * 0.3; const a = Math.atan2(e.y - q.y, e.x - q.x); q.face = e.x > q.x ? 1 : -1; for (let i = 0; i <= (f > 1 ? 2 : 0); i++) shots.push({ x: q.x, y: q.y - 6, vx: Math.cos(a + (i ? (i - 1.5) * 0.5 : 0)) * 180, vy: Math.sin(a + (i ? (i - 1.5) * 0.5 : 0)) * 180, dmg: pw * (i ? 0.5 : 1), pl: true, t: 1, age: 0, fire: false, src: 'pal', w: { c: '#f7b23c', flame: true, burn: f ? 2 : 0 }, hits: [] }); snd('fire', q.x, q.y); } } }
   else {
     if (q.go && (q.go.dead || q.go.air)) q.go = null; if (!q.go && q.cd <= 0) q.go = close(p, 95).find(e => e.awake) || null;
     if (q.go) { const e = q.go; tx = e.x; ty = e.y + 3; v = q.pet === 'bat' ? 13 : 8; if (q.pet === 'slime') q.lift = Math.abs(Math.sin(q.t * 9)) * 9; if (Math.hypot(tx - q.x, ty - q.y) < e.hr + 8) { q.go = null; q.cd = q.pet === 'bat' ? 0.85 - f * 0.12 : 1.7; as('pal', () => { if (q.pet === 'slime') { ring(q.x, q.y, 16 + f * 9, '#f08a3c', 0.25); aoe(q.x, q.y, 12 + f * 9, pw * 1.5, { c: '#f08a3c', burn: f > 1 ? 2 : 0, kb: 110 }); } else { hitE(e, pw * 0.8, Math.atan2(e.y - q.y, e.x - q.x), 30, { c: '#5fd0c8' }); heal(1 + f); } }); } }
   }
   const k = 1 - Math.exp(-dt * v), nx = (tx - q.x) * k, ny = (ty - q.y) * k; q.mv = Math.hypot(nx, ny) / Math.max(dt, 0.001); if (Math.abs(nx) > 0.15) q.face = nx > 0 ? 1 : -1; q.x += nx; q.y += ny;
 }
-function drawPet(q, sx, sy) { const f = petForm(q.l); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(Math.round(sx - 4 - f), Math.round(sy + 4), 8 + f * 2, 2); put(alt(petFrame(q.pet, f, Math.floor(q.t * (q.pet === 'bat' ? 14 : q.mv > 10 ? 9 : 3)) & 1), q.face < 0), sx, sy + 6 - q.lift); }
-const eggKind = () => { const l = PK.filter(k => meta.pet[k] === undefined && !meta.eggs.includes(k)); return l.length ? l[ri(0, l.length - 1)] : PK[ri(0, 2)]; };
+function drawPet(q, sx, sy) { const f = petForm(q.l); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(Math.round(sx - 4 - f), Math.round(sy + 4), 8 + f * 2, 2); put(alt(petFrame(q.pet, f, Math.floor(q.t * (q.pet === 'bat' ? 14 : q.pet === 'drake' ? 8 : q.mv > 10 ? 9 : 3)) & 1), q.face < 0), sx, sy + 6 - q.lift); }
+const eggKind = () => { const l = PF.filter(k => meta.pet[k] === undefined && !meta.eggs.includes(k)); return l.length ? l[ri(0, l.length - 1)] : PF[ri(0, 2)]; };
 S.egg = mk(['...kkk...', '..kwwsk..', '.kwwyysk.', '.kwwyysk.', 'kwwwwwssk', 'koowwwosk', 'koowwoosk', '.kwwwssk.', '..kkkkk..']);
 function gotEgg(k) { const id = k.egg; if (meta.pet[id] !== undefined || meta.eggs.includes(id)) { if (meta.pet[id] !== undefined) { meta.pet[id] += 60; toast('A SNACK FOR YOUR ' + PETS[id].n[petForm(petLvl(meta.pet[id]))], PETS[id].c); if (pet) pet.l = petLvl(meta.pet[pet.pet]); } else { meta.sh += 25; toast('A SPARE EGG: 25 SHARDS FOR CAMP'); } } else { meta.eggs.push(id); toast('AN EGG! HATCH IT AT CAMP', PETS[id].c); } saveMeta(); snd('found'); ring(P.x, P.y, 30, '#f7d354', 0.5); }
 const dropEgg = (x, y) => picks.push({ type: 'egg', egg: eggKind(), x, y, vx: 0, vy: 0, t: 0, z: 2, vz: 130 });
@@ -1719,7 +1743,7 @@ const bookKey = e => bioI > 2 && !BOSSES[e.type] && e.type !== 'lurker' && e.typ
 function onKill(e) {
   const k = bookKey(e); if (!meta.book[k]) { meta.book[k] = 0; if (!boss || e !== boss) toast('NEW IN THE BOOK: ' + mobName(k), '#8fe0ea'); } meta.book[k]++; petGrow(e.isBoss ? 30 : 1 + (e.xp > 5 ? 2 : 0));
   if (run.mw.id === 'blood') heal(2); if (run.rule === 'boomy' && !e.isBoss && e.type !== 'bug') zone('blast', e.x, e.y, 26, 0.7, e.dmg, { all: true, from: e });
-  if (e.isBoss) { run.form = e.type; run.formF = 0; toast('YOU CAN BECOME ' + BOSSES[e.type], HUES[e.type]); if (!run.bh) unlock('gold'); if (!run.daily && Math.random() < (PK.some(k => meta.pet[k] === undefined && !meta.eggs.includes(k)) ? 0.6 : 0.2)) dropEgg(e.x, e.y + 20); }
+  if (e.isBoss) { run.form = e.type; run.formF = 0; toast('YOU CAN BECOME ' + BOSSES[e.type], HUES[e.type]); if (!run.bh) unlock('gold'); if (!run.daily && Math.random() < (PF.some(k => meta.pet[k] === undefined && !meta.eggs.includes(k)) ? 0.6 : 0.2)) dropEgg(e.x, e.y + 20); }
   if (e.type === 'collector') { const c = meta.coll; c.beat++; c.last = 'beat'; meta.sh += c.loot; toast('IT GAVE BACK ' + c.loot + ' SHARDS', '#f7d354'); c.loot = 0; coll = null; unlock('lost'); dropEgg(e.x - 12, e.y); picks.push({ type: 'weapon', w: cursedGear(), x: e.x + 14, y: e.y, vx: 0, vy: 0, t: 0, z: 2, vz: 120 }); }
 }
 const RULES = {
@@ -1728,7 +1752,7 @@ const RULES = {
 function ruleMob(e) { e.sc = 1; const r = run.rule; if (!r || e.isBoss) return; if (r === 'tiny') { e.sc = 0.62; e.hp = e.max = Math.ceil(e.max * 0.55); e.hr = Math.ceil(e.hr * 0.75); } else if (r === 'giant') { e.sc = 1.45; e.hp = e.max = Math.round(e.max * 1.8); e.hr = Math.round(e.hr * 1.35); e.xp *= 2; e.sp *= 0.85; } else if (r === 'rush') e.sp *= 1.35; }
 
 /* ---------- the last ember: a camp to come home to ---------- */
-const HOME = ['camp', 'pets', 'tent', 'book', 'daily', 'dayend'];
+const HOME = ['camp', 'store', 'pets', 'tent', 'book', 'daily', 'dayend'];
 const UPS = {
   hearth: { n: 'THE HEARTH', d: 'KEEP MORE SHARDS WHEN YOU FALL', now: l => (50 + l * 10) + '% KEPT', cost: [25, 50, 90, 150, 240], c: '#f7b23c' },
   forge: { pal: 'mudge', n: 'MUDGES FORGE', d: 'STRONGER WEAPONS FROM THE START', now: l => '+' + l * 6 + '% DAMAGE', cost: [30, 60, 110, 180, 280], c: '#f08a3c' },
@@ -1738,24 +1762,25 @@ const UPS = {
 let campSel = '', petSel = 0, tentHero = 'warden', bookPage = 0, hotI = 0, hatch = null;
 const campPlaces = () => { const X = f => Math.round(VW * f), A = Math.round(VH * 0.52), B = Math.round(VH * 0.89); return [
   { id: 'gate', n: 'INTO THE DUNGEON', x: X(0.5), y: 60, w: 76, h: 50 }, { id: 'forge', x: X(0.13), y: A }, { id: 'garden', x: X(0.32), y: A }, { id: 'post', x: X(0.68), y: A }, { id: 'lamps', x: X(0.87), y: A },
-  { id: 'nest', n: 'PETS', x: X(0.12), y: B }, { id: 'tent', n: 'OUTFITS', x: X(0.31), y: B }, { id: 'hearth', n: 'HEARTH', x: X(0.5), y: Math.round(VH * 0.74), w: 50, h: 46 }, { id: 'book', n: 'MONSTER BOOK', x: X(0.69), y: B }, { id: 'daily', n: 'DAILY DUNGEON', x: X(0.88), y: B }]; };
+  { id: 'nest', n: 'PETS', x: X(0.12), y: B }, { id: 'tent', n: 'OUTFITS', x: X(0.31), y: B }, { id: 'hearth', n: 'HEARTH', x: X(0.5), y: Math.round(VH * 0.74), w: 50, h: 46 }, { id: 'book', n: 'MONSTER BOOK', x: X(0.69), y: B }, { id: 'daily', n: 'DAILY DUNGEON', x: X(0.88), y: B }, { id: 'store', n: 'STORE', x: X(0.775), y: A - 45 }]; };
 const placeRect = p => { const w = p.w || 58, h = p.h || 37; return { x: p.x - (w >> 1), y: p.y - h + 10, w, h }; }, moved = id => id === 'hearth' || meta.pals.includes(UPS[id].pal);
 const sheetBox = () => { const w = Math.min(VW - 12, 270); return { x: (VW - w) >> 1, y: VH - 62, w, h: 58 }; }, buyBox = () => { const b = sheetBox(); return { x: b.x + b.w - 78, y: b.y + 34, w: 72, h: 18 }; };
 const mid3 = (i, n, w, h, y, g = 6) => ({ x: ((VW - w * n - g * (n - 1)) >> 1) + i * (w + g), y, w, h });
-const petRect = i => mid3(i, 3, Math.min(104, Math.floor((VW - 24) / 3)), Math.min(132, VH - 46), 32 + ((VH - 36 - Math.min(132, VH - 46)) >> 1));
-const tentRect = i => { const w = Math.min(190, VW - 126), h = Math.min(20, Math.floor((VH - 34) / 7)); return { x: VW - w - 8, y: 28 + i * h, w, h: h - 2 }; }, tentTab = i => ({ x: 8 + i * 21, y: VH - 24, w: 19, h: 19 });
+const petRect = i => mid3(i, 4, Math.min(104, Math.floor((VW - 22) / 4)), Math.min(132, VH - 46), 32 + ((VH - 36 - Math.min(132, VH - 46)) >> 1), 4);
+const tentRect = i => { const w = Math.min(190, VW - 126), h = Math.min(20, Math.floor((VH - 34) / fitRows().length)); return { x: VW - w - 8, y: 28 + i * h, w, h: h - 2 }; }, tentTab = i => ({ x: 8 + i * 21, y: VH - 24, w: 19, h: 19 });
 const bookRect = i => { const w = Math.min(124, Math.floor((VW - 24) / 3)), h = Math.min(66, (VH - 58) >> 1); return { ...mid3(i % 3, 3, w, h, 28 + Math.floor(i / 3) * (h + 3)), h }; }, arrowBox = d => ({ x: d < 0 ? (VW >> 1) - 92 : (VW >> 1) + 74, y: 4, w: 18, h: 18 }), claimBox = () => ({ x: (VW - 210) >> 1, y: VH - 23, w: 210, h: 18 });
 const playBox = () => ({ x: (VW - 150) >> 1, y: VH - 32, w: 150, h: 22 });
 function openCamp() { campSel = ''; checkFits(); go('camp'); hotI = 0; }
 function spots() { // everything that can be pressed right now, for thumbs and for keys
   if (state === 'camp') { if (campSel) return [{ r: buyBox(), fn: buyUp }]; return campPlaces().map(p => ({ r: placeRect(p), fn: () => visit(p.id) })); }
   if (state === 'pets') return PK.map((id, i) => ({ r: petRect(i), fn: () => tapPet(id) }));
-  if (state === 'tent') return [...HK.map((h, i) => ({ r: tentTab(i), fn: () => { tentHero = h; snd('tick'); } })), ...['', ...Object.keys(FITS)].map((f, i) => ({ r: tentRect(i), fn: () => { if (f && !meta.fits.includes(f)) { snd('nope'); return; } meta.fit[tentHero] = f; saveMeta(); snd('equip'); } }))];
+  if (state === 'tent') return [...HK.map((h, i) => ({ r: tentTab(i), fn: () => { tentHero = h; snd('tick'); } })), ...fitRows().map((f, i) => ({ r: tentRect(i), fn: () => { if (f && !meta.fits.includes(f)) { snd('nope'); return; } meta.fit[tentHero] = f; saveMeta(); snd('equip'); } }))];
   if (state === 'book') return [{ r: arrowBox(-1), fn: () => turnPage(-1) }, { r: arrowBox(1), fn: () => turnPage(1) }, { r: claimBox(), fn: claimPage }];
+  if (state === 'store') return [...TABS.map((_, i) => ({ r: tabBox(i), fn: () => { shopTab = i; shopSel = -1; snd('tick'); } })), ...GOODS[shopTab].map((_, i) => ({ r: goodBox(i), fn: () => tapGood(i) }))];
   if (state === 'daily') return [{ r: playBox(), fn: playDaily }];
   return [];
 }
-function visit(id) { snd('tick'); hotI = 0; if (id === 'gate') go('hero'); else if (id === 'nest') go('pets'); else if (id === 'tent') { tentHero = heroSel; go('tent'); } else if (id === 'book') go('book'); else if (id === 'daily') go('daily'); else campSel = id; }
+function visit(id) { snd('tick'); hotI = 0; if (id === 'gate') go('hero'); else if (id === 'nest') go('pets'); else if (id === 'tent') { tentHero = heroSel; go('tent'); } else if (id === 'book') go('book'); else if (id === 'daily') go('daily'); else if (id === 'store') { shopSel = -1; say(TOAD[ri(0, TOAD.length - 1)]); toadT = 0; go('store'); } else campSel = id; }
 function buyUp() { const l = meta.up[campSel], c = UPS[campSel].cost[l]; if (!moved(campSel) || l >= 5 || meta.sh < c) { snd('nope'); return; } meta.sh -= c; meta.up[campSel]++; saveMeta(); snd('level'); toast(UPS[campSel].n + ' IS NOW LEVEL ' + (l + 1), UPS[campSel].c); }
 function tapPet(id) {
   if (hatch) return; if (meta.eggs.includes(id)) { hatch = { id, t: 0 }; snd('rattle'); return; }
@@ -1770,7 +1795,7 @@ function homeKey(k) {
   if (k === 'Escape') { homeBack(); return; } const L = spots(), n = L.length; if (state === 'dayend') { if (k === 'Enter' || k === ' ') openCamp(); return; } if (!n) return; hotI = Math.min(hotI, n - 1);
   if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 's') { hotI = (hotI + 1) % n; snd('tick'); } else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'a' || k === 'w') { hotI = (hotI + n - 1) % n; snd('tick'); } else if (k === 'Enter' || k === ' ') L[hotI].fn();
 }
-function homeTick(dt) { if (hatch) { hatch.t += dt; if (hatch.t > 1.5) { const id = hatch.id; hatch = null; meta.eggs = meta.eggs.filter(e => e !== id); meta.pet[id] = 0; meta.act = id; saveMeta(); snd('friend'); toast(PETS[id].n[0] + ' HATCHED!', PETS[id].c); } } }
+function homeTick(dt) { if (toadT > 0 && (toadT -= dt) <= 0) toadSay = TOAD[ri(0, TOAD.length - 1)]; if (hatch) { hatch.t += dt; if (hatch.t > 1.5) { const id = hatch.id; hatch = null; meta.eggs = meta.eggs.filter(e => e !== id); meta.pet[id] = 0; meta.act = id; saveMeta(); snd('friend'); toast(PETS[id].n[0] + ' HATCHED!', PETS[id].c); } } }
 const header = (s, c = '#f7b23c') => { ctx.fillStyle = '#0d0a14'; ctx.fillRect(-IL, 0, FW, VH); for (let i = 0; i < 36; i++) { ctx.globalAlpha = 0.3 + 0.3 * Math.sin(time * 2 + i); ctx.fillStyle = i % 3 ? '#56496e' : '#f08a3c'; ctx.fillRect(Math.round(h2(i, 5) * VW), Math.round(((h2(i, 9) * VH - time * (3 + i % 5)) % VH + VH) % VH), 1, 1); } ctx.globalAlpha = 1; drawBack(); text(s, VW >> 1, 8, c, 2, true); };
 const purse = (y = 8) => { const s = num(meta.sh); ctx.drawImage(S.shard, VW - 14 - s.length * 4, y - 1); text(s, VW - 6 - s.length * 4, y, '#f7d354'); };
 let campCv = null;
@@ -1780,12 +1805,13 @@ function paintCamp() { // night over the last village, painted once
   for (let x = 0; x < FW; x++) { const h = 10 + vnoise(x / 34, 3) * 22; R('#20183a', x, hz - h, 1, h); const k = 3 + vnoise(x / 13, 9) * 14; R('#171128', x, hz - k + 2, 1, k); }
   for (let y = hz; y < VH; y += 2) for (let x = 0; x < FW; x += 2) { const n = vnoise(x / 19, y / 13), m = h2(x, y); R(n > 0.62 ? '#33492f' : n > 0.4 ? '#2c4030' : '#26352c', x, y, 2, 2); if (m < 0.03) { R('#4f6a3a', x, y - 2, 1, 3); R('#3f5834', x + 1, y - 1, 1, 2); } else if (m > 0.994) R(['#d49aff', '#f0a0c0', '#f7d354'][x % 3], x, y - 1, 2, 2); }
   const path = (x0, y0, x1, y1, w) => { const n = Math.hypot(x1 - x0, y1 - y0) / 2; for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u; for (let j = 0; j < 4; j++) R(['#5a4634', '#665040', '#50402f'][(i + j) % 3], x - w + h2(i, j) * w * 2, y + h2(j, i) * 4 - 2, 3, 2); } };
-  const fy = VH * 0.74; path(cx, 60, cx, fy, 9); for (const p of campPlaces()) if (p.id !== 'gate' && p.id !== 'hearth') path(cx, fy - 4, IL + p.x, p.y, 5); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; R('#50402f', cx + Math.cos(a) * 30, fy + Math.sin(a) * 15, 4, 3); }
+  const fy = VH * 0.74; path(cx, 60, cx, fy, 9); for (const p of campPlaces()) if (p.id === 'store') path(cx + 20, 64, IL + p.x, p.y + 3, 4); else if (p.id !== 'gate' && p.id !== 'hearth') path(cx, fy - 4, IL + p.x, p.y, 5); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; R('#50402f', cx + Math.cos(a) * 30, fy + Math.sin(a) * 15, 4, 3); }
   // the mouth of the dungeon
   for (let y = 14; y < 62; y++) { const w = y < 24 ? 14 + (y - 14) * 1.9 : 33; R('#4a3f5c', cx - w, y, w * 2, 1); } for (let i = 0; i < 40; i++) R(i % 2 ? '#5d5074' : '#3a3048', cx - 32 + h2(i, 1) * 58, 22 + h2(i, 2) * 36, 6, 3); for (let y = 24; y < 62; y++) { const w = y < 32 ? 7 + (y - 24) * 1.1 : 16; R('#0a0712', cx - w, y, w * 2, 1); } for (let i = 0; i < 4; i++) R(['#2a2239', '#3a3048', '#4a3f5c', '#5d5074'][i], cx - 11 - i, 50 + i * 3, 22 + i * 2, 3); R('#f7d354', cx - 2, 17, 4, 4); R('#f08a3c', cx - 1, 19, 2, 3);
 }
 function drawStall(p) {
   const X = p.x, Y = p.y, R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); }, id = p.id, on = id in UPS ? moved(id) : true, l = meta.up[id] || 0; ctx.fillStyle = 'rgba(0,0,0,.3)'; if (id !== 'gate') ctx.fillRect(X - 20, Y - 2, 40, 4);
+  if (id === 'store') { drawWagon(X, Y); return; }
   if (!on) { for (const x of [-16, 14]) { R('#1a1423', x, -14, 4, 14); R('#7a5a3c', x + 1, -13, 2, 12); } R('#7a5a3c', -14, -11, 30, 2); R('#5a4030', -7, -18, 15, 9); R('#c9a878', -6, -17, 13, 7); text('?', X, Y - 16, '#5a3826', 1, true, false); return; }
   const roof = (a, b) => { R('#1a1423', -21, -31, 42, 11); for (let i = 0; i < 10; i++) R(i % 2 ? a : b, -20 + i * 4, -30, 4, 8 + (i & 1)); for (const x of [-18, 15]) { R('#1a1423', x - 1, -21, 4, 21); R('#8a6444', x, -21, 2, 20); } };
   if (id === 'forge') { roof('#c9502a', '#7a2a24'); R('#1a1423', -12, -13, 14, 13); R('#5c6470', -11, -12, 12, 11); R('#1a1423', -9, -8, 8, 7); R(Math.sin(time * 9) > 0 ? '#f7b23c' : '#f0602a', -8, -6, 6, 5); R('#1a1423', 5, -7, 10, 3); R('#9aa3ad', 6, -8, 8, 3); R('#5a3826', 8, -5, 4, 5); }
@@ -1801,16 +1827,17 @@ function drawCamp() {
   if (!campCv || campCv.width !== FW || campCv.height !== VH) paintCamp(); ctx.drawImage(campCv, -IL, 0); const L = campPlaces(), fire = L[7], H = meta.up.hearth;
   for (const p of L) if (p.id !== 'hearth' && p.id !== 'gate') drawStall(p);
   ['forge', 'garden', 'post', 'lamps'].forEach((id, i) => { if (!moved(id)) return; const p = L[1 + i], k = UPS[id].pal, w = Math.round(Math.sin(time * 0.5 + i * 2) * 9), z = k === 'glim' || k === 'hoot' ? 7 + Math.sin(time * 4 + i) * 2 : Math.abs(Math.sin(time * 4 + i)) * 2; put(alt(palFrame(k, Math.floor(time * 6) & 1), Math.cos(time * 0.5 + i * 2) < 0), p.x + w, p.y + 8 - z); });
+  drawDeco(fire.x, fire.y);
   // the ember itself, bigger with every level
   const fx = fire.x, fy = fire.y; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(fx - 15, fy - 2, 30, 5); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; ctx.fillStyle = '#1a1423'; ctx.fillRect(Math.round(fx + Math.cos(a) * 14) - 3, Math.round(fy - 3 + Math.sin(a) * 6) - 2, 6, 5); ctx.fillStyle = i % 2 ? '#8a8494' : '#6a6474'; ctx.fillRect(Math.round(fx + Math.cos(a) * 14) - 2, Math.round(fy - 3 + Math.sin(a) * 6) - 1, 4, 3); } ctx.fillStyle = '#5a3826'; ctx.fillRect(fx - 9, fy - 5, 18, 3); ctx.fillStyle = '#7a5030'; ctx.fillRect(fx - 7, fy - 7, 14, 2);
-  for (let i = 0; i < 3 + H; i++) { const x = fx + Math.round((i - (2 + H) / 2) * 4), h = 9 + H * 2 - Math.abs(i - (2 + H) / 2) * 3 + Math.round(Math.sin(time * 11 + i * 2) * 2); for (const [c, w, q] of [['#d9483b', 3, 1], ['#f08a3c', 2, 0.72], ['#f7d354', 1, 0.45]]) { ctx.fillStyle = c; for (let y = 0; y < h * q; y++) { const r = Math.round(w * (1 - y / (h * q) * 0.7)); ctx.fillRect(x - r + Math.round(Math.sin(time * 8 + y * 0.5 + i) * y * 0.06), fy - 6 - y, r * 2 + 1, 1); } } }
+  for (let i = 0; i < 3 + H; i++) { const x = fx + Math.round((i - (2 + H) / 2) * 4), h = 9 + H * 2 - Math.abs(i - (2 + H) / 2) * 3 + Math.round(Math.sin(time * 11 + i * 2) * 2); for (const [c, w, q] of hasDeco('dblue') ? [['#3a5ad8', 3, 1], ['#5fb8f0', 2, 0.72], ['#eafcff', 1, 0.45]] : [['#d9483b', 3, 1], ['#f08a3c', 2, 0.72], ['#f7d354', 1, 0.45]]) { ctx.fillStyle = c; for (let y = 0; y < h * q; y++) { const r = Math.round(w * (1 - y / (h * q) * 0.7)); ctx.fillRect(x - r + Math.round(Math.sin(time * 8 + y * 0.5 + i) * y * 0.06), fy - 6 - y, r * 2 + 1, 1); } } }
   look = lookOf('cloth', heroSel); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(fx - 33, fy + 5, 12, 2); ctx.drawImage(heroFrame('side', 0, Math.floor(time * 4) & 3, time % 3.1 < 0.12), fx - 47, fy - 33);
   if (meta.act && meta.pet[meta.act] !== undefined) { const f = petForm(petLvl(meta.pet[meta.act])); put(alt(petFrame(meta.act, f, Math.floor(time * 4) & 1), true), fx + 27, fy + 8 - (meta.act === 'bat' ? 6 + Math.sin(time * 5) * 2 : 0)); }
   // night, pushed back by the fire
-  const glow = [[fx, fy - 8, 66 + H * 9 + Math.round(Math.sin(time * 9) * 2), '255,150,60'], [fx, 36, 34, '170,90,255'], ...L.filter(p => p.id !== 'gate' && p.id !== 'hearth').map(p => [p.x, p.y - 14, !(p.id in UPS) || moved(p.id) ? 36 : 22, '255,190,110'])];
+  const glow = [[fx, fy - 8, 66 + H * 9 + Math.round(Math.sin(time * 9) * 2), hasDeco('dblue') ? '90,160,255' : '255,150,60'], [fx, 36, 34, '170,90,255'], ...L.filter(p => p.id !== 'gate' && p.id !== 'hearth').map(p => [p.x, p.y - 14, !(p.id in UPS) || moved(p.id) ? 36 : 22, '255,190,110'])];
   dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, FW, VH); dctx.fillStyle = 'rgba(10,6,26,.5)'; dctx.fillRect(0, 0, FW, VH); dctx.globalCompositeOperation = 'destination-out'; for (const [x, y, r] of glow) dctx.drawImage(light(r), x - r + IL, y - r); ctx.drawImage(darkCv, -IL, 0);
   ctx.globalCompositeOperation = 'lighter'; for (const [x, y, r, c] of glow) ctx.drawImage(light(r, c, 0.22), x - r, y - r); ctx.globalCompositeOperation = 'source-over';
-  for (let i = 0; i < 18; i++) { const u = (time * (0.16 + (i % 4) * 0.05) + h2(i, 4)) % 1; ctx.globalAlpha = 1 - u; ctx.fillStyle = i % 3 ? '#f08a3c' : '#f7d354'; ctx.fillRect(Math.round(fx + Math.sin(time * 1.5 + i * 2) * (4 + u * 16)), Math.round(fy - 10 - u * 74), 1, 1); } ctx.globalAlpha = 1;
+  for (let i = 0; i < 18; i++) { const u = (time * (0.16 + (i % 4) * 0.05) + h2(i, 4)) % 1; ctx.globalAlpha = 1 - u; ctx.fillStyle = hasDeco('dblue') ? '#8fe0ea' : i % 3 ? '#f08a3c' : '#f7d354'; ctx.fillRect(Math.round(fx + Math.sin(time * 1.5 + i * 2) * (4 + u * 16)), Math.round(fy - 10 - u * 74), 1, 1); } ctx.globalAlpha = 1;
   L.forEach((p, i) => { const s = p.n || (moved(p.id) ? UPS[p.id].n : 'EMPTY PLOT'), w = s.length * 4 + 5, y = p.id === 'gate' ? 65 : p.y + 3, ping = p.id === 'nest' && meta.eggs.length || p.id === 'daily' && dayOpen() || p.id in UPS && moved(p.id) && meta.up[p.id] < 5 && meta.sh >= UPS[p.id].cost[meta.up[p.id]] || p.id === 'book' && PAGES.some((_, k) => canClaim(k)), sel = !touch && hotI === i && !campSel; ctx.fillStyle = sel ? '#f7d354' : 'rgba(13,10,20,.82)'; ctx.fillRect(p.x - (w >> 1), y, w, 9); text(s, p.x, y + 2, sel ? '#1a1423' : p.id === 'gate' ? '#f7b23c' : p.id in UPS && !moved(p.id) ? '#9aa3ad' : '#f4ede0', 1, true, !sel); if (ping) { const Y = y - 1 - (Math.floor(time * 3) % 2); ctx.fillStyle = '#1a1423'; ctx.fillRect(p.x + (w >> 1) - 3, Y - 3, 7, 7); ctx.fillStyle = '#6cc04f'; ctx.fillRect(p.x + (w >> 1) - 2, Y - 2, 5, 5); } });
   drawBack(); text('THE LAST EMBER', VW >> 1, 4, '#f7b23c', 1, true); purse(6);
   if (campSel) { const U = UPS[campSel], b = sheetBox(), q = buyBox(), l = meta.up[campSel], c = U.cost[l], ok = moved(campSel), can = ok && l < 5 && meta.sh >= c; panel(b.x, b.y, b.w, b.h, '#17111f', U.c); text(ok ? U.n : 'EMPTY PLOT', b.x + 8, b.y + 7, U.c, 2);
@@ -1819,14 +1846,14 @@ function drawCamp() {
 function drawPets() {
   header('PETS'); text('ONE PET CAN COME WITH YOU', VW >> 1, 22, '#9aa3ad', 1, true);
   PK.forEach((id, i) => { const r = petRect(i), D = PETS[id], have = meta.pet[id] !== undefined, egg = meta.eggs.includes(id), on = meta.act === id, cx = r.x + (r.w >> 1); panel(r.x, r.y, r.w, r.h, on ? '#2a2239' : '#1a1526', on ? D.c : !touch && hotI === i ? '#f7d354' : '#4a3f62'); ctx.globalAlpha = 0.2; disc(cx, r.y + 36, 26, D.c); ctx.globalAlpha = 1; const by = r.y + 64;
-    if (have) { const l = petLvl(meta.pet[id]), f = petForm(l), a = petXp(l), b = petXp(l + 1); ctx.drawImage(petFrame(id, f, Math.floor(time * 4) & 1), cx - 45, by - 86 - (id === 'bat' ? 2 : 0), 90, 90); text(D.n[f], cx, by + 4, D.c, 1, true); text('LEVEL ' + l, cx, by + 13, '#f4ede0', 1, true); ctx.fillStyle = '#0d0a14'; ctx.fillRect(r.x + 14, by + 22, r.w - 28, 4); ctx.fillStyle = D.c; ctx.fillRect(r.x + 15, by + 23, Math.round((r.w - 30) * clamp((meta.pet[id] - a) / (b - a), 0, 1)), 2); text(D.d, cx, by + 31, '#d5dae0', 1, true); text(f < 2 ? 'CHANGES AT LEVEL ' + (f ? 12 : 5) : 'FULLY GROWN', cx, by + 40, '#9aa3ad', 1, true); if (r.h > 122) text(on ? 'COMING WITH YOU' : 'TAP TO BRING', cx, by + 52, on ? '#6cc04f' : '#f7d354', 1, true); }
+    if (have) { const l = petLvl(meta.pet[id]), f = petForm(l), a = petXp(l), b = petXp(l + 1); ctx.drawImage(petFrame(id, f, Math.floor(time * 4) & 1), cx - 45, by - 86 - (id === 'bat' ? 2 : 0), 90, 90); text(D.n[f], cx, by + 4, D.c, 1, true); text('LEVEL ' + l, cx, by + 13, '#f4ede0', 1, true); ctx.fillStyle = '#0d0a14'; ctx.fillRect(r.x + 14, by + 22, r.w - 28, 4); ctx.fillStyle = D.c; ctx.fillRect(r.x + 15, by + 23, Math.round((r.w - 30) * clamp((meta.pet[id] - a) / (b - a), 0, 1)), 2); text(D.d, cx, by + 31, '#d5dae0', 1, true); text(f < 2 ? 'GROWS AT LEVEL ' + (f ? 12 : 5) : 'FULLY GROWN', cx, by + 40, '#9aa3ad', 1, true); if (r.h > 122) text(on ? 'COMING WITH YOU' : 'TAP TO BRING', cx, by + 52, on ? '#6cc04f' : '#f7d354', 1, true); }
     else if (egg) { const t = hatch && hatch.id === id ? hatch.t : 0, j = t ? Math.round(Math.sin(t * 50) * 3 * t) : Math.round(Math.sin(time * 3 + i) * 1); ctx.drawImage(S.egg, cx - 18 + j, by - 44, 36, 36); if (t > 0.7) { ctx.fillStyle = '#fff6c8'; for (const [a, b] of [[-6, 20], [-2, 24], [2, 19], [6, 23]]) ctx.fillRect(cx + a + j, by - b - 6, 4, 3); } text('AN EGG!', cx, by + 4, '#f7d354', 1, true); text(t ? 'IT MOVES...' : 'TAP TO HATCH', cx, by + 16, Math.floor(time * 3) % 2 ? '#f7d354' : '#f4ede0', 1, true); }
-    else { ctx.globalAlpha = 0.25; ctx.drawImage(alt(S.egg, false, 'w'), cx - 18, by - 44, 36, 36); ctx.globalAlpha = 1; text('NOT FOUND YET', cx, by + 4, '#9aa3ad', 1, true); text('BOSSES AND SECRET', cx, by + 16, '#5c6470', 1, true); text('ROOMS HIDE EGGS', cx, by + 24, '#5c6470', 1, true); } });
+    else { ctx.globalAlpha = 0.25; ctx.drawImage(alt(S.egg, false, 'w'), cx - 18, by - 44, 36, 36); ctx.globalAlpha = 1; text('NOT FOUND YET', cx, by + 4, '#9aa3ad', 1, true); text(D.shop ? 'LOOK IN THE' : 'BOSSES AND SECRET', cx, by + 16, '#5c6470', 1, true); text(D.shop ? 'STORE WAGON' : 'ROOMS HIDE EGGS', cx, by + 24, '#5c6470', 1, true); } });
 }
 function drawTent() {
   header('OUTFITS'); const H = HEROES[tentHero], cx = 60, by = VH - 42; ctx.globalAlpha = 0.22; disc(cx, by - 40, 36, H.c); ctx.globalAlpha = 1; look = lookOf('cloth', tentHero); ctx.drawImage(heroFrame(['down', 'side', 'up', 'side'][Math.floor(time / 1.3) % 4], 1, Math.floor(time * 9) & 7, false), cx - 60, by - 110, 120, 120); text(H.name, cx, by + 8, H.c, 1, true);
   HK.forEach((id, i) => { const r = tentTab(i); panel(r.x, r.y, r.w, r.h, id === tentHero ? '#463c5e' : '#1d1729', id === tentHero ? HEROES[id].c : !touch && hotI === i ? '#f7d354' : '#3b3350'); ctx.drawImage(ICO[id], r.x + 5, r.y + 5); });
-  ['', ...Object.keys(FITS)].forEach((f, i) => { const r = tentRect(i), F = FITS[f], ok = !f || meta.fits.includes(f), on = (meta.fit[tentHero] || '') === f, c = F ? F.c : H.col; panel(r.x, r.y, r.w, r.h, on ? '#33284a' : '#1a1526', on ? '#6cc04f' : !touch && hotI === i + 5 ? '#f7d354' : '#3b3350'); for (let k = 0; k < 3; k++) { ctx.fillStyle = ok ? [c.b, c.h, c.y][k] : '#2a2239'; ctx.fillRect(r.x + 4 + k * 5, r.y + 4, 4, r.h - 8); } text(F ? F.n : 'EVERYDAY CLOTHES', r.x + 22, r.y + (ok ? (r.h - 5) >> 1 : 3), ok ? '#f4ede0' : '#9aa3ad'); if (!ok) text(F.how, r.x + 22, r.y + 10, '#6e6488'); if (on) text('ON', r.x + r.w - 11, r.y + ((r.h - 5) >> 1), '#6cc04f'); });
+  fitRows().forEach((f, i) => { const r = tentRect(i), F = FITS[f], ok = !f || meta.fits.includes(f), on = (meta.fit[tentHero] || '') === f, c = F ? F.c : H.col; panel(r.x, r.y, r.w, r.h, on ? '#33284a' : '#1a1526', on ? '#6cc04f' : !touch && hotI === i + 5 ? '#f7d354' : '#3b3350'); for (let k = 0; k < 3; k++) { ctx.fillStyle = ok ? [c.b, c.h, c.y][k] : '#2a2239'; ctx.fillRect(r.x + 4 + k * 5, r.y + 4, 4, r.h - 8); } text(F ? (!ok && r.h < 17 ? F.how : F.n) : 'EVERYDAY CLOTHES', r.x + 22, r.y + (ok || r.h < 17 ? (r.h - 5) >> 1 : 3), ok ? '#f4ede0' : '#9aa3ad'); if (!ok && r.h > 16) text(F.how, r.x + 22, r.y + 10, '#6e6488'); if (on) text('ON', r.x + r.w - 11, r.y + ((r.h - 5) >> 1), '#6cc04f'); });
 }
 /* ---------- monster book ---------- */
 const MOB = { slime: 'CAVE SLIME', bat: 'GLOOM BAT', crawler: 'POUNCER', archer: 'BONE ARCHER', shade: 'SHADE', bishop: 'HOLLOW BISHOP', spore: 'SPORECAP', bramble: 'BRAMBLE', golem: 'STONE GOLEM', rootmaw: 'OLD ROOTMAW', imp: 'FIRE IMP', bug: 'FUSE BEETLE', boss: 'CINDER KING', wyrm: 'GLOOMWYRM', sphinx: 'DUNE SPHINX', eye: 'EMBER EATER', lurker: 'LURKER', collector: 'THE COLLECTOR' };
@@ -1842,7 +1869,100 @@ function drawBook() {
     text(n ? mobName(k) : 'UNKNOWN', cx, r.y + r.h - 23, n ? '#f4ede0' : '#5c6470', 1, true); text(n ? NOTE[t] : 'NOT BEATEN YET', cx, r.y + r.h - 15, n ? '#9aa3ad' : '#3b3350', 1, true); if (n) text('BEATEN ' + num(n), cx, r.y + r.h - 7, '#f7d354', 1, true); });
   const b = claimBox(), got = meta.claim.includes(bookPage), can = canClaim(bookPage), have = PAGES[bookPage].filter(k => meta.book[k]).length; panel(b.x, b.y, b.w, b.h, can ? '#3f7a34' : '#1d1729', can ? '#8fe070' : !touch && hotI === 2 ? '#f7d354' : '#3b3350'); text(got ? 'PAGE COMPLETE: +3% DAMAGE FOREVER' : can ? 'TAKE YOUR REWARD: ' + (60 + bookPage * 20) + ' SHARDS, +3% DAMAGE' : have + ' OF ' + PAGES[bookPage].length + ' FOUND. FILL THE PAGE FOR A PRIZE', VW >> 1, b.y + 7, got ? '#6cc04f' : can ? '#f4ede0' : '#9aa3ad', 1, true); purse();
 }
-TINT.n = '#2a2239';
+TINT.n = '#2a2239'; TINT.st = 'rgba(168,162,180,.82)';
+
+/* ---------- the store: a grumpy toad sells things for shards you found, never for real money ---------- */
+Object.assign(S, {
+  buzz: mk(['.k.k.k.k.', 'kmkmkmkmk', '.kwwwwwwk', 'kmwaaaaak', '.kwwwwwwk', 'kmkmkmkmk', '.krrrk.k.', 'kryrrk...', '.kkkkk...']),
+  rock: mk(['.......kk', '......kyk', '.....knk.', '....knk..', '.kkknkk..', 'krrnwrrk.', 'krkwkrk..', 'krrrrrk..', '.kkkkk...']),
+  candy: mk(['.kkkkkk..', 'krrwwrrk.', 'kwrrwwrk.', 'kwwrrwwk.', '.kkkwkk..', '...krk...', '...kwk...', '...krk...', '...kwk...', '....k....']),
+  rocket: mk(['......kkk', '.....krrk', '....kwwrk', '...kbwwk.', '..kwwwk..', '.krwwk...', '.krrk....', 'kykk.....', '.k.......'], { b: '#4f9cd8' }),
+  feather: mk(['......kk.', '....kkyk.', '...kyook.', '..kyorok.', '..korook.', '.kyorok..', '.korrk...', '.kykk....', 'kyk......', '.k.......']),
+  quiv: mk(['.w.w.w..', '.k.k.k..', 'kkkkkkk.', 'knnnnnk.', 'kyyyyyk.', 'knnnnnk.', 'knnnnnk.', 'kyyyyyk.', '.knnnk..', '..kkk...'], { n: '#8a5a34' }),
+  scroll: mk(['.kkkkkkk.', 'kwwwwwwwk', '.kwkkkwk.', '.kwwwwwk.', '.kwkkkwk.', '.kwwwwwk.', '.kwkrkwk.', 'kwwwwwwwk', '.kkkkkkk.'], { w: '#f0dca8' }),
+  box: mk(['..kykyk..', '...kyk...', 'kkkkykkkk', 'kpppypppk', 'kkkkykkkk', '.kppyppk.', '.kppyppk.', '.kppyppk.', '.kkkkkkk.']),
+  tonic: mk(['...kkk...', '...knk...', '...kwk...', '..kwgwk..', '.kwgggwk.', '.kggwggk.', '.kgggggk.', '.kgggggk.', '..kkkkk..'], { g: '#6cc04f' }),
+  hex: mk(['kkkkkkkkk', 'kPppkppPk', 'kpkkkkkpk', 'kpkwkwkpk', 'kpkkkkkpk', 'kppkwkppk', 'kpPkkkPpk', 'kPpppppPk', 'kkkkkkkkk']),
+  snack: mk(['......kk.', '.kkk.kwwk', 'knnnkwwk.', 'knrnnkk..', 'knnnnk...', '.knnnnk..', '..kkkk...'], { n: '#b06a3a' }),
+  feast: mk(['...kkkk...', '..knnnnk..', '.knynnnnk.', '.knnnnynk.', 'kkkkkkkkkk', 'kwwwwwwwwk', '.kkkkkkkk.'], { n: '#d8803c' }),
+  dlant: mk(['k.......k', '.kkk.kkk.', '.kyk.krk.', 'kyykkrrrk', 'kywykrwrk', '.kyk.krk.', '..k...k..']),
+  dcat: mk(['.k...k...', 'kokkkok..', 'koooook.k', 'kgoogok.k', 'koowook.k', '.kooooko.k', '.kooooook.', '.kokkkok..', '.kk...kk..'].map(r => r.slice(0, 9).padEnd(9, '.')), { o: '#e0893c', g: '#8fe070' }),
+  dpond: mk(['..kkkkkk..', '.kbbwbbbk.', 'kbwbbbbbbk', 'kbbbbwwbbk', '.kbbbbbbk.', '..kkkkkk..'], { b: '#3f8fc0' }),
+  dstat: mk(['....kk...', '...kaak..', '..kaaaak.', '.kkaaaakk', 'kaakaakak', '.k.kaak..', '..kaaaak.', '.kAAAAAAk', '.kkkkkkkk']),
+  dfire: mk(['y...r...y', '.y..r..y.', '..y.r.y..', '....w....', 'rrrwwwrrr', '....w....', '..y.r.y..', '.y..r..y.', 'y...r...y']),
+  dblue: mk(['....k....', '...kbk...', '..kbbk.k.', '.kbbcbkbk', '.kbccbbbk', 'kbbcwcbbk', 'kbcwwwcbk', '.kbcwcbk.', '..kkkkk..'], { b: '#3f7ad8', c: '#8fe0f4' }) });
+Object.assign(HELD, {
+  buzz: { s: ['....m.m.m.m..', 'rr.wwwwwwwwwm', 'ryrwaaaaaaaaw', 'rr.wwwwwwwwwm', '....m.m.m.m..'], g: [1, 2] },
+  rock: { s: ['.......rrr.', '......rrrrr', 'ynnnnnnwwrr', '......rrrrr', '.......rrr.'], g: [2, 2] },
+  candy: { s: ['.......rwwr', '.......wrww', 'rwrwrwrrwrw', '.......wwrr', '.......rwwr'], g: [3, 2] },
+  rocket: { s: ['.kkkkkkk..', 'krwwrwwrrk', 'krwwrwwrrk', '.knkkkkk..', '.nn.......'], g: [2, 3] } });
+for (const k of ['buzz', 'rock', 'candy', 'rocket']) HELD[k].img = mk(HELD[k].s);
+Object.assign(MOVES, {
+  buzz: ['SAW STORM', (a, k) => { spin(34, '#d5dae0'); aoe(P.x, P.y, 34, mdmg() * 1.2 * k, { c: '#d5dae0' }); fan(a, 4, 1.57, 210, mdmg() * 0.8 * k, 0.5, { c: '#d5dae0', pierce: true }); }],
+  rock: ['POWER CHORD', (a, k) => { for (let i = 0; i < 3; i++) later(i * 0.12, () => fan(a, 5, 0.3, 200, mdmg() * 0.35 * k, 0.6, { c: '#f0587a', pierce: true, wave: true })); }],
+  candy: ['SUGAR RUSH', (a, k) => { spin(36, '#f0a0c0'); aoe(P.x, P.y, 36, mdmg() * 0.9 * k, { c: '#f0a0c0', kb: 220 }); heal(4); }],
+  rocket: ['GRAND FINALE', (a, k) => { for (let i = 0; i < 6; i++) later(0.08 * i, () => bomb(P.x + Math.cos(a + (i - 2.5) * 0.45) * 62, P.y + Math.sin(a + (i - 2.5) * 0.45) * 62, 24, bdmg() * 0.55 * k)); }] });
+const TABS = [['PACK', 'USED ON YOUR NEXT RUN'], ['GEAR', 'YOURS FOREVER. TAP TO START WITH IT'], ['LOOKS', 'YOURS FOREVER. FOR EVERY HERO'], ['PETS', 'EGGS AND TREATS'], ['CAMP', 'MAKE YOUR CAMP NICER']];
+const GOODS = [
+  [['feather', 'PHOENIX FEATHER', 'SAVES YOU ONCE', 40], ['tonic', 'GIANTS TONIC', '+40 HEALTH', 25], ['quiv', 'FULL QUIVER', '+25 ARROWS', 15], ['scroll', 'BOON SCROLL', 'A FREE BOON', 35], ['box', 'SURPRISE BOX', 'RANDOM BOW AND ARMOR', 30], ['hex', 'CURSED CRATE', 'A CURSED WEAPON', 45]],
+  [['buzz', 150], ['rock', 180], ['candy', 160], ['rocket', 200], ['drakem', 220], ['cloud', 170]].map(([id, c]) => [id, gear(id).name, gear(id).d, c]),
+  [['s_bee', 80], ['s_candy', 90], ['s_ghost', 100], ['s_ninja', 120], ['s_robo', 130], ['s_king', 160]].map(([id, c]) => [id, FITS[id].n, 'NEW OUTFIT', c]),
+  [['drake', 'DRAGON EGG', 'ONLY SOLD HERE', 260], ['slime', 'SLIME EGG', 'BOUNCES', 90], ['bat', 'BAT EGG', 'HEALS YOU', 90], ['fox', 'FOX EGG', 'SPITS FIRE', 90], ['snack', 'PET SNACK', '+60 PET XP', 25], ['feast', 'PET FEAST', '+250 PET XP', 85]],
+  [['dlant', 'PARTY LIGHTS', 'HUNG OVER CAMP', 40], ['dpond', 'MOON POND', 'IT GLOWS', 60], ['dcat', 'CAMP CAT', 'IT DOES WHAT IT LIKES', 80], ['dblue', 'FROSTFIRE', 'TURNS THE FIRE BLUE', 90], ['dfire', 'FIREWORKS', 'EVERY NIGHT', 100], ['dstat', 'HERO STATUE', 'OF YOU, OF COURSE', 120]]];
+const TOAD = ['TOUCH IT AND YOU BOUGHT IT', 'NO HAGGLING', 'YES, IT IS REAL. PROBABLY', 'SHARDS FIRST, HAPPY LATER', 'I HAVE SEEN BETTER CUSTOMERS'];
+let shopTab = 0, shopSel = -1, toadSay = TOAD[0], toadT = 0;
+const dealOf = () => hash('deal' + dayKey()) % 30, isDeal = (t, i) => dealOf() === t * 6 + i, priceOf = (t, i) => { const g = GOODS[t][i], c = g[g.length - 1]; return isDeal(t, i) ? Math.ceil(c / 2) : c; };
+const tabBox = i => { const w = Math.min(70, Math.floor((VW - 16) / 5)); return { x: ((VW - w * 5) >> 1) + i * w + 1, y: 27, w: w - 2, h: 16 }; }, goodBox = i => { const w = Math.min(128, Math.floor((VW - 20) / 3)), h = Math.min(74, (VH - 62) >> 1); return mid3(i % 3, 3, w, h, 56 + Math.floor(i / 3) * (h + 2), 3); };
+function goodState(t, id) { // '' can be bought, otherwise what to say instead of a price
+  if (t === 0) return meta.bag[id] ? 'PACKED' : ''; if (t === 1) return !meta.own.includes(id) ? '' : Object.values(meta.start).includes(id) ? 'STARTING GEAR' : 'TAP TO START WITH';
+  if (t === 2) return !meta.fits.includes(id) ? '' : meta.fit[heroSel] === id ? 'WEARING IT' : 'TAP TO WEAR'; if (t === 4) return !meta.deco.includes(id) ? '' : meta.hide.includes(id) ? 'TAP TO SHOW' : 'IN CAMP';
+  if (PETS[id]) return meta.pet[id] !== undefined ? 'HATCHED' : meta.eggs.includes(id) ? 'IN THE NEST' : ''; return meta.act && meta.pet[meta.act] !== undefined ? '' : 'NEEDS A PET';
+}
+const slotOf = id => ARMORS[id] ? 'ar' : WEAPONS[id].kind === 'bow' ? 'bw' : 'mw', say = s => { toadSay = s; toadT = 3; };
+function tapGood(i) {
+  const t = shopTab, [id, n] = GOODS[t][i], st = goodState(t, id), c = priceOf(t, i);
+  if (st) { shopSel = -1;
+    if (t === 1) { const k = slotOf(id); meta.start[k] = meta.start[k] === id ? '' : id; } else if (t === 2) meta.fit[heroSel] = meta.fit[heroSel] === id ? '' : id; else if (t === 4) meta.hide = meta.hide.includes(id) ? meta.hide.filter(k => k !== id) : [...meta.hide, id]; else { snd('nope'); say(t === 0 ? 'ONE PER RUN. RULES' : st === 'NEEDS A PET' ? 'FOR WHAT PET, EXACTLY?' : 'YOU HAVE ONE ALREADY'); return; }
+    saveMeta(); snd('equip'); return; }
+  if (meta.sh < c) { shopSel = -1; snd('nope'); say('YOU NEED ' + (c - meta.sh) + ' MORE SHARDS'); return; }
+  if (shopSel !== i) { shopSel = i; snd('tick'); return; } // the first tap picks it, the second buys it
+  shopSel = -1; meta.sh -= c; snd('level'); say(['NO REFUNDS', 'GOOD CHOICE. I THINK', 'PLEASURE TAKING YOUR SHARDS'][ri(0, 2)]);
+  if (t === 0) meta.bag[id] = 1; else if (t === 1) { meta.own.push(id); meta.start[slotOf(id)] = id; } else if (t === 2) { meta.fits.push(id); meta.fit[heroSel] = id; } else if (t === 4) meta.deco.push(id);
+  else if (PETS[id]) { meta.eggs.push(id); toast('HATCH IT IN THE NEST AT CAMP', PETS[id].c); }
+  else { const a = meta.act, f = petForm(petLvl(meta.pet[a])); meta.pet[a] += id === 'feast' ? 250 : 60; const l = petLvl(meta.pet[a]), g = petForm(l); toast(g !== f ? 'YOUR PET IS NOW ' + PETS[a].n[g] : PETS[a].n[g] + ' IS LEVEL ' + l, PETS[a].c); if (g !== f) snd('friend'); }
+  saveMeta();
+}
+function usePack(r) { // everything packed at the store goes into this run
+  const b = meta.bag, n = Object.keys(b).filter(k => b[k]).length, s = meta.start; for (const k of ['mw', 'bw', 'ar']) if (s[k] && meta.own.includes(s[k])) r[k] = { ...r[k], id: s[k] }; if (!n) return;
+  if (b.feather) r.feather = 1; if (b.tonic) { r.maxhp += 40; r.hp = r.maxhp; hpLag = r.hp; } if (b.quiv) r.arrows += 25;
+  if (b.box) { const t = r.floor - 1, one = o => { const l = Object.keys(o).filter(id => !['bow', 'cloth'].includes(id) && !o[id].curse && o[id].kind !== 'melee' && (!o[id].shop || meta.own.includes(id))); return l[ri(0, l.length - 1)]; }; r.bw = { ...r.bw, id: one(WEAPONS), t }; r.ar = { ...r.ar, id: one(ARMORS), t }; }
+  if (b.hex) { const g = cursedGear(), k = slotOf(g.id); r[k] = { ...r[k], id: g.id, t: r.floor - 1 }; }
+  if (b.scroll) { r.gifts = (r.gifts || 0) + 1; } meta.bag = {}; saveMeta(); toast('USING ' + n + (n === 1 ? ' THING' : ' THINGS') + ' FROM THE STORE'); if (b.scroll) gainXp(0);
+}
+function drawStore() {
+  header('', '#f7b23c'); const cx = VW >> 1; text('GRUMBLES WAGON', cx, 5, '#f7b23c', 2, true); purse(); toadT = Math.max(0, toadT); put(keeperFrame(Math.floor(time * 2) & 1), cx - 76, 24); text(toadSay, cx, 18, toadT ? '#f7d354' : '#a8c070', 1, true);
+  TABS.forEach(([n], i) => { const r = tabBox(i), on = i === shopTab; panel(r.x, r.y, r.w, r.h, on ? '#463c5e' : '#1d1729', on ? '#f7b23c' : !touch && hotI === i ? '#f7d354' : '#3b3350'); text(n, r.x + (r.w >> 1), r.y + 6, on ? '#f4ede0' : '#9aa3ad', 1, true); if (Math.floor(dealOf() / 6) === i) { ctx.fillStyle = '#6cc04f'; ctx.fillRect(r.x + r.w - 6, r.y + 3, 3, 3); } });
+  text(TABS[shopTab][1], cx, 47, '#8fe0ea', 1, true);
+  GOODS[shopTab].forEach(([id, n, d], i) => {
+    const r = goodBox(i), st = goodState(shopTab, id), c = priceOf(shopTab, i), deal = isDeal(shopTab, i) && !st, sel = shopSel === i, can = meta.sh >= c, on = /^(STARTING|WEARING|IN CAMP|PACKED)/.test(st), X = r.x + (r.w >> 1), iy = r.y + Math.round((r.h - 29) / 2) + 1; panel(r.x, r.y, r.w, r.h, sel ? '#33284a' : on ? '#1f2a26' : '#1a1526', sel ? '#8fe070' : on ? '#6cc04f' : !touch && hotI === i + 5 ? '#f7d354' : deal ? '#f7b23c' : '#3b3350');
+    if (shopTab === 2) { const keep = meta.fit[heroSel]; meta.fit[heroSel] = id; look = lookOf('cloth', heroSel); meta.fit[heroSel] = keep; const im = heroFrame('down', 1, Math.floor(time * 8) & 7, false), k = r.h > 68 ? 1.4 : 1.1; ctx.drawImage(im, Math.round(X - 20 * k), Math.round(iy + 16 - 33 * k), Math.round(40 * k), Math.round(36 * k)); }
+    else if (shopTab === 3 && id === 'drake') { const f = Math.floor(time / 2) % 3; put(petFrame('drake', f, Math.floor(time * 5) & 1), X, iy + 15); } else { const im = PETS[id] ? S.egg : S[id]; ctx.drawImage(im, X - im.width, iy - im.height + Math.round(Math.sin(time * 2 + i)), im.width * 2, im.height * 2); }
+    if (deal) { ctx.fillStyle = '#c9432f'; ctx.fillRect(r.x + 1, r.y + 1, 41, 8); text('HALF OFF', r.x + 5, r.y + 3, '#fff6c8'); }
+    text(n, X, r.y + r.h - 26, '#f4ede0', 1, true); text(d, X, r.y + r.h - 18, '#9aa3ad', 1, true); if (st) text(st, X, r.y + r.h - 9, on ? '#6cc04f' : '#8fe0ea', 1, true); else if (sel) text('TAP AGAIN TO BUY ' + c, X, r.y + r.h - 9, Math.floor(time * 4) % 2 ? '#8fe070' : '#f4ede0', 1, true); else { const w = String(c).length * 4; ctx.drawImage(S.shard, X - (w >> 1) - 5, r.y + r.h - 11); text(c, X - (w >> 1) + 3, r.y + r.h - 9, can ? '#f7d354' : '#d9483b'); }
+  });
+}
+/* things bought for the camp */
+const hasDeco = id => meta.deco.includes(id) && !meta.hide.includes(id);
+function catFrame(k, sit) { return bake('cat' + k + sit, 24, px => { const c = '#e0893c', d = '#b0602a'; if (sit) { px(c, -3, -7, 6, 7); px(c, -3, -12, 6, 5); px(c, -3, -14, 2, 2); px(c, 1, -14, 2, 2); px(d, -3, -5, 6, 1); px('k', -2, -10); px('k', 1, -10); px('#f4ede0', -1, -8, 2, 1); px(d, 3, -2 - k, 3, 2); } else { px(c, -6, -6, 9, 4); px(d, -4, -6, 1, 3); px(d, -1, -6, 1, 3); px(c, 2, -9, 5, 5); px(c, 2, -11, 1, 2); px(c, 6, -11, 1, 2); px('k', 5, -7); px(d, -8, -9 - k, 2, 4); for (const x of [-5, -2, 1]) px(d, x + ((x + 5) % 2 ? k : -k) * 1, -2, 1, 2); } }); }
+function drawDeco(fx, fy) {
+  const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }, A = Math.round(VH * 0.52);
+  if (hasDeco('dfire')) for (let i = 0; i < 3; i++) { const u = (time * 0.38 + i / 3) % 1, n = Math.floor(time * 0.38 + i / 3), x = (0.12 + h2(n, i + 2) * 0.76) * VW, y = 14 + h2(i, n) * 16, c = ['#f7d354', '#f0587a', '#8fe0ea', '#9be04a', '#d49aff'][(n + i) % 5]; if (u < 0.3) R('#fff6c8', x, 52 - (52 - y) * (u / 0.3), 1, 3); else { const q = (u - 0.3) / 0.7; ctx.globalAlpha = 1 - q; for (let j = 0; j < 14; j++) for (const z of [1, 0.6]) R(z < 1 ? '#ffffff' : c, x + Math.cos(j * 0.449) * 20 * Math.sqrt(q) * z, y + Math.sin(j * 0.449) * 14 * Math.sqrt(q) * z + q * q * 9, 1, 1); ctx.globalAlpha = 1; } }
+  if (hasDeco('dpond')) { const X = Math.round(VW * 0.225), Y = A - 42; for (let y = -7; y <= 7; y++) { const w = Math.round(Math.sqrt(1 - y * y / 56) * 24); R('#5d5074', X - w - 2, Y + y, w * 2 + 4, 1); } for (let y = -5; y <= 5; y++) { const w = Math.round(Math.sqrt(1 - y * y / 32) * 21); R(y < -2 ? '#2a5a90' : '#3f8fc0', X - w, Y + y, w * 2, 1); } for (let i = 0; i < 5; i++) R('#d8f4ff', X - 14 + i * 6 + Math.round(Math.sin(time * 1.4 + i) * 2), Y - 2 + (i * 3) % 6, 3, 1); R('#4f8a3a', X + 9, Y + 1, 5, 2); R('#f0a0c0', X + 11, Y, 2, 2); }
+  if (hasDeco('dstat')) { const X = Math.round(VW * 0.415), Y = Math.round(VH * 0.655); R('rgba(0,0,0,.3)', X - 9, Y - 1, 18, 3); look = lookOf('cloth', heroSel); put(alt(heroFrame('down', 0, 0, false), false, 'st'), X, Y - 5, 0.9, 0.9); R('#1a1423', X - 8, Y - 7, 16, 8); R('#8a8494', X - 7, Y - 6, 14, 6); R('#b8b2c4', X - 7, Y - 6, 14, 1); R('#f7d354', X - 3, Y - 4, 6, 2); }
+  if (hasDeco('dcat')) { const u = (time * 0.05) % 1, sit = u > 0.5, a = sit ? 0.86 : 0.86 + u * 2 * 6.283, x = fx + Math.cos(a) * 44, y = fy + 2 + Math.sin(a) * 13; R('rgba(0,0,0,.3)', x - 5, y, 10, 2); put(alt(catFrame(Math.floor(time * (sit ? 1.5 : 7)) & 1, sit ? 1 : 0), sit || Math.sin(a) > 0), x, y + 1); }
+  if (hasDeco('dlant')) { const g = VW >> 1; for (const d of [-1, 1]) { const x0 = g + d * 30, x1 = g + d * Math.round(VW * 0.47), y0 = 28, y1 = A - 30; for (let i = 0; i <= 60; i++) { const u = i / 60, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + Math.sin(u * 9.42) ** 2 * 9; R('#1a1423', x, y, d > 0 ? 3 : 3, 1); if (i % 6 === 3) { const c = ['#f7d354', '#f0587a', '#8fe0ea', '#9be04a'][((i / 6) | 0) % 4], on = Math.sin(time * 3 + i) > -0.5; R('#1a1423', x - 1, y + 1, 4, 5); R(c, x, y + 1, 2, 4); if (on) { ctx.globalAlpha = 0.25; disc(Math.round(x + 1), Math.round(y + 3), 5, c); ctx.globalAlpha = 1; } } } } }
+}
+function drawWagon(X, Y) { const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); }; for (const x of [-14, 10]) { disc(X + x + 2, Y - 3, 5, '#1a1423'); disc(X + x + 2, Y - 3, 4, '#9a6a40'); R('#1a1423', x + 1, -4, 2, 2); } R('#1a1423', -20, -20, 40, 15); R('#a8385a', -19, -19, 38, 13); R('#d8a0a8', -19, -8, 38, 1); R('#1a1423', -12, -18, 24, 9); R('#4a2030', -11, -17, 22, 8); put(keeperFrame(Math.floor(time * 2) & 1), X, Y - 6, 0.85, 0.85); R('#c9945c', -13, -10, 26, 3); R('#8a5a34', -13, -7, 26, 1); ctx.drawImage(S.shard, X - 11, Y - 15); for (let i = 0; i < 11; i++) R(i % 2 ? '#f4ede0' : '#3f8a4a', -22 + i * 4, -29, 4, 9 + (i & 1)); R('#1a1423', -22, -30, 44, 1); R('#f7d354', -2, -33, 4, 3); }
 
 /* ---------- daily dungeon: one strange rule, one try, the same for the whole day ---------- */
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), prevKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
@@ -1907,7 +2027,7 @@ function drawCart() {
   for (const t of texts) text(t.s, t.x, t.y, t.c, t.big ? 2 : 1, true); if (touch) { for (const b of cartBtn()) { ctx.globalAlpha = 0.6; disc(b.x, b.y, b.r, '#0d0a14'); disc(b.x, b.y, b.r - 2, '#463c5e'); ctx.globalAlpha = 1; text(b.n, b.x, b.y - 2, '#f4ede0', 1, true); } const ax = OPT.left ? VW - 30 : 24; ctx.globalAlpha = 0.5; for (const d of [-1, 1]) for (let k = 0; k < 8; k++) { ctx.fillStyle = '#f4ede0'; ctx.fillRect(ax - k, Math.round(VH * 0.6 + d * (22 - k)), k * 2 + 1, 1); } ctx.globalAlpha = 1; }
   if (iris < 1) { ctx.fillStyle = 'rgba(13,10,20,' + (1 - iris) + ')'; ctx.fillRect(-IL, 0, FW, VH); }
 }
-function drawToasts() { if (!toasts.length) return; const q = toasts[0], k = Math.min(1, q.t * 4, (3 - q.t) * 6), w = q.s.length * 4 + 14, x = (VW - w) >> 1, y = Math.round(HOME.includes(state) ? 23 - (1 - k) * 40 : VH - 16 + (1 - k) * 18); panel(x, y, w, 12, 'rgba(23,17,31,1)', q.c); text(q.s, VW >> 1, y + 4, q.c, 1, true); }
+function drawToasts() { if (!toasts.length) return; const q = toasts[0], k = Math.min(1, q.t * 4, (3 - q.t) * 6), w = q.s.length * 4 + 14, x = (VW - w) >> 1, y = Math.round(state === 'store' ? 44 : HOME.includes(state) ? 23 - (1 - k) * 40 : VH - 16 + (1 - k) * 18); panel(x, y, w, 12, 'rgba(23,17,31,1)', q.c); text(q.s, VW >> 1, y + 4, q.c, 1, true); }
 
 /* ---------- input ---------- */
 const keys = {}, held = { atk: 0, bow: 0, roll: 0, pot: 0, ab: 0, form: 0 }, joy = { x: 0, y: 0, id: null, ox: 0, oy: 0, cx: 0, cy: 0 }, ptr = new Map();
@@ -2416,7 +2536,7 @@ function drawTitle() {
 }
 function render() {
   VW = safeW; IL = safeL; ctx.setTransform(1, 0, 0, 1, IL, 0);
-  if (HOME.includes(state)) { ({ camp: drawCamp, pets: drawPets, tent: drawTent, book: drawBook, daily: drawDaily, dayend: drawDayEnd })[state](); if (state === 'camp') drawSnd(); drawToasts(); return; }
+  if (HOME.includes(state)) { ({ camp: drawCamp, store: drawStore, pets: drawPets, tent: drawTent, book: drawBook, daily: drawDaily, dayend: drawDayEnd })[state](); if (state === 'camp') drawSnd(); drawToasts(); return; }
   if (cart && inGame()) { drawCart(); if (MENUS.includes(state)) { drawMenu(); if (state === 'pause') drawSnd(); } drawToasts(); return; }
   if (state === 'title') { drawTitle(); drawMenuList(); drawSnd(); if (tipApp) text('INSTALL: TAP SHARE, THEN ADD TO HOME SCREEN', VW >> 1, 1, '#8fe0ea', 1, true); return; }
   if (MENUS.includes(state) && !inGame()) { drawTitle(); drawMenu(); return; }
@@ -2674,7 +2794,7 @@ function drawHud() {
   text(Math.ceil(run.hp) + '/' + run.maxhp, 6, 5, '#f4ede0', 1, false, true);
   ctx.fillStyle = '#0d0a14'; ctx.fillRect(3, 13, 68, 4); ctx.fillStyle = '#f7d354'; ctx.fillRect(4, 14, Math.floor(66 * run.xp / need()), 2);
   text('LV ' + run.lvl + '  FLOOR ' + run.floor, 4, 20);
-  ctx.drawImage(S.shard, 4, 28); text(run.shards, 11, 29, '#f7d354');
+  ctx.drawImage(S.shard, 4, 28); text(run.shards, 11, 29, '#f7d354'); if (run.feather) ctx.drawImage(S.feather, 36, 27);
   if (!touch) { ctx.drawImage(S.arrows, 34, 28); text(run.arrows, 43, 29, '#d5dae0'); text(p.pot > 0 ? 'POTION ' + Math.ceil(p.pot) : 'POTION READY', 4, 38, p.pot > 0 ? '#5c6470' : '#6cc04f'); }
 
   if (!touch) { const H = HEROES[run.hero]; text(p.ab > 0 ? H.ab + ' ' + Math.ceil(p.ab) : 'E ' + H.ab, 4, 46, p.ab > 0 ? '#5c6470' : H.c); }
